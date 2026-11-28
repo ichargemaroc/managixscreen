@@ -93,13 +93,25 @@ function Details({ screen }: { screen: Screen }) {
   };
   const [mediaQuery, setMediaQuery] = useState("");
   const [mediaDropActive, setMediaDropActive] = useState(false);
-  const [mediaKind, setMediaKind] = useState<"all" | "image" | "video" | "webpage">("all");
-  const shownMedia = media.filter((m) => (mediaKind === "all" || m.type === mediaKind) && m.name.toLowerCase().includes(mediaQuery.trim().toLowerCase()));
+  const [mediaKind, setMediaKind] = useState<"all" | "image" | "video" | "webpage" | "playlist">("all");
+  const shownPlaylists = (mediaKind === "all" || mediaKind === "playlist") ? playlists.filter((p) => p.id !== assignedPlaylist?.id && p.name.toLowerCase().includes(mediaQuery.trim().toLowerCase())) : [];
+  const shownMedia = mediaKind === "playlist" ? [] : media.filter((m) => (mediaKind === "all" || m.type === mediaKind) && m.name.toLowerCase().includes(mediaQuery.trim().toLowerCase()));
   const addMedia = async (mediaId: string) => {
     const m = media.find((x) => x.id === mediaId);
     if (!assignedPlaylist || !m || busy || assignedPlaylist.items.some((it) => it.mediaId === mediaId)) return;
     setBusy(true);
     try { await savePlaylistItems(assignedPlaylist.id, [...assignedPlaylist.items, { id: crypto.randomUUID(), mediaId, duration: m.type === "image" ? 10 : Math.round(m.duration ?? 10) }]); refresh(); toast.success("Média ajouté à la playlist"); }
+    catch { toast.error("La playlist n’a pas pu être enregistrée"); }
+    finally { setBusy(false); }
+  };
+  const addPlaylist = async (sourceId: string) => {
+    const source = playlists.find((p) => p.id === sourceId);
+    if (!assignedPlaylist || !source || busy) return;
+    const present = new Set(assignedPlaylist.items.map((it) => it.mediaId));
+    const extra = source.items.filter((it) => !present.has(it.mediaId) && present.add(it.mediaId)).map((it) => ({ id: crypto.randomUUID(), mediaId: it.mediaId, duration: it.duration }));
+    if (extra.length === 0) { toast.info("Tous les médias de cette playlist sont déjà présents"); return; }
+    setBusy(true);
+    try { await savePlaylistItems(assignedPlaylist.id, [...assignedPlaylist.items, ...extra]); refresh(); toast.success(`${extra.length} média(s) ajouté(s) depuis « ${source.name} »`); }
     catch { toast.error("La playlist n’a pas pu être enregistrée"); }
     finally { setBusy(false); }
   };
@@ -131,7 +143,7 @@ function Details({ screen }: { screen: Screen }) {
         <div className="grid gap-x-8 gap-y-0 md:grid-cols-[minmax(0,1.4fr)_minmax(260px,1fr)]">
           <section aria-label="Playlist par défaut" className="order-1 min-w-0 pb-5 md:order-none"><div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3"><div className="min-w-0"><h2 className="text-lg font-semibold">Playlist par défaut</h2><p className="mt-1 truncate text-sm text-muted-foreground">{assignedPlaylist?.name ?? "Aucune playlist affectée"}</p></div><Button asChild variant="outline" size="sm"><Link to="/playlists"><ExternalLink className="size-4" />Playlists</Link></Button></div></section>
           <section aria-label="Ajouter des médias" className="order-4 min-w-0 pb-4 md:order-none lg:border-l lg:border-border lg:pl-8">
-            {assignedPlaylist && <div className="mb-4 flex flex-wrap gap-1">{(["all", "image", "video", "webpage"] as const).map((t) => <Button key={t} size="sm" variant={mediaKind === t ? "default" : "outline"} className="h-7 px-2 text-xs" onClick={() => setMediaKind(t)}>{t === "all" ? "Tous" : t === "image" ? "Images" : t === "video" ? "Vidéos" : "Pages web"}</Button>)}</div>}
+            {assignedPlaylist && <div className="mb-4 flex flex-wrap gap-1">{(["all", "image", "video", "webpage", "playlist"] as const).map((t) => <Button key={t} size="sm" variant={mediaKind === t ? "default" : "outline"} className="h-7 px-2 text-xs" onClick={() => setMediaKind(t)}>{t === "all" ? "Tous" : t === "image" ? "Images" : t === "video" ? "Vidéos" : t === "webpage" ? "Pages web" : "Playlists"}</Button>)}</div>}
             <h2 className="mb-3 text-lg font-semibold">Ajouter des médias</h2>
           </section>
           <div aria-label="Aide de la playlist" className="order-2 min-w-0 pb-5 md:order-none">{assignedPlaylist && <p className="flex min-h-9 items-center justify-center rounded-md border border-border bg-secondary px-3 text-center text-sm text-secondary-foreground">Créez votre liste de lecture en glissant du contenu de la droite vers ici</p>}</div>
@@ -144,8 +156,9 @@ function Details({ screen }: { screen: Screen }) {
           })}</ol> : <div className="flex flex-col items-center justify-center gap-3 border-y border-border py-12 text-muted-foreground"><ListVideo className="size-9" strokeWidth={1.25} /><p className="text-sm">{assignedPlaylist ? "Cette playlist est vide." : "Aucune playlist affectée à cette TV."}</p></div>}
           </div>
           <div className="order-6 min-w-0 md:order-none lg:border-l lg:border-border lg:pl-8">
-          {!assignedPlaylist ? <p className="text-sm text-muted-foreground">Affectez d’abord une playlist à cette TV dans l’onglet Paramètres.</p> : media.length === 0 ? <p className="text-sm text-muted-foreground">Importez d’abord des médias dans la Médiathèque.</p> : <ul className="max-h-[28rem] space-y-1 overflow-y-auto border-t border-border">
-              {shownMedia.length === 0 ? <li className="p-2 text-sm text-muted-foreground">Aucun média trouvé.</li> : shownMedia.map((m) => { const inItem = assignedPlaylist.items.find((it) => it.mediaId === m.id); return <li key={m.id} draggable={!busy && !inItem} onDragStart={(event) => { if (busy || inItem) { event.preventDefault(); return; } event.dataTransfer.setData(MEDIA_DRAG_TYPE, m.id); event.dataTransfer.effectAllowed = 'copy'; }} onDragEnd={() => setMediaDropActive(false)} className={`grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-2 rounded-md px-2 py-3 text-sm ${!busy && !inItem ? 'cursor-grab active:cursor-grabbing' : ''}`}>
+          {!assignedPlaylist ? <p className="text-sm text-muted-foreground">Affectez d’abord une playlist à cette TV dans l’onglet Paramètres.</p> : media.length === 0 && playlists.length <= 1 ? <p className="text-sm text-muted-foreground">Importez d’abord des médias dans la Médiathèque.</p> : <ul className="max-h-[28rem] space-y-1 overflow-y-auto border-t border-border">
+              {shownPlaylists.map((p) => <li key={`pl-${p.id}`} className="grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-2 rounded-md px-2 py-3 text-sm"><div className="flex h-10 w-16 shrink-0 items-center justify-center rounded bg-muted"><ListVideo className="size-5 text-muted-foreground" /></div><div className="min-w-0"><p className="truncate">{p.name}</p><p className="text-xs text-muted-foreground">Playlist · {p.items.length} média(s)</p></div><Button size="icon" variant="ghost" className="size-8 text-primary" disabled={busy || p.items.length === 0} aria-label={`Ajouter la playlist ${p.name}`} title="Ajouter les médias de cette playlist" onClick={() => void addPlaylist(p.id)}><Plus className="size-4" /></Button></li>)}
+              {shownMedia.length === 0 && shownPlaylists.length === 0 ? <li className="p-2 text-sm text-muted-foreground">Aucun média trouvé.</li> : shownMedia.map((m) => { const inItem = assignedPlaylist.items.find((it) => it.mediaId === m.id); return <li key={m.id} draggable={!busy && !inItem} onDragStart={(event) => { if (busy || inItem) { event.preventDefault(); return; } event.dataTransfer.setData(MEDIA_DRAG_TYPE, m.id); event.dataTransfer.effectAllowed = 'copy'; }} onDragEnd={() => setMediaDropActive(false)} className={`grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-2 rounded-md px-2 py-3 text-sm ${!busy && !inItem ? 'cursor-grab active:cursor-grabbing' : ''}`}>
                 <div className="flex h-10 w-16 shrink-0 items-center justify-center overflow-hidden rounded bg-muted"><MediaThumbnail media={m} /></div>
                 <span className={`min-w-0 truncate ${inItem ? "text-muted-foreground" : ""}`}>{m.name}</span>
                 {inItem ? <Button size="icon" variant="ghost" className="size-8 text-destructive" disabled={busy} aria-label={`Retirer ${m.name} de la playlist`} title="Retirer de la playlist" onClick={() => setItemAction({ itemId: inItem.id, action: 'remove' })}><Minus className="size-4" /></Button>
