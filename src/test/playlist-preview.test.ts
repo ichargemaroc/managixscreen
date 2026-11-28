@@ -1,0 +1,44 @@
+import { describe, expect, it } from 'vitest';
+import { buildPreviewSequence, nextPreviewIndex, previewTotalSeconds, previousPreviewIndex } from '@/lib/playlist-preview';
+import type { Media, PlaylistItem } from '@/lib/store';
+
+const image = { id: 'm1', name: 'photo.jpg', type: 'image', size: 10, duration: null, url: '', path: 'photo.jpg', createdAt: '' } as Media;
+const video = { id: 'm2', name: 'clip.mp4', type: 'video', size: 10, duration: 12, url: '', path: 'clip.mp4', createdAt: '' } as Media;
+
+const item = (id: string, mediaId: string, duration: number, blockPlaylistId?: string): PlaylistItem =>
+  ({ id, mediaId, duration, blockPlaylistId: blockPlaylistId ?? null });
+
+describe('preview sequence', () => {
+  it('keeps the playlist order, copied blocks included', () => {
+    const items = [item('a', 'm1', 10), item('b', 'm2', 25, 'pl1'), item('c', 'm2', 8, 'pl1')];
+    const entries = buildPreviewSequence(items, [image, video]);
+    expect(entries.map((e) => e.item.id)).toEqual(['a', 'b', 'c']);
+    expect(entries[0]?.media?.name).toBe('photo.jpg');
+    expect(entries[1]?.media?.name).toBe('clip.mp4');
+  });
+
+  it('marks a removed media as unavailable instead of dropping it', () => {
+    const entries = buildPreviewSequence([item('a', 'gone', 10)], [image]);
+    expect(entries).toHaveLength(1);
+    expect(entries[0]?.media).toBeNull();
+    expect(entries[0]?.item.duration).toBe(10);
+  });
+
+  it('sums the durations of every entry', () => {
+    const entries = buildPreviewSequence([item('a', 'm1', 10), item('b', 'm2', 25)], [image, video]);
+    expect(previewTotalSeconds(entries)).toBe(35);
+  });
+
+  it('wraps around the ends of the list', () => {
+    expect(nextPreviewIndex(1, 3)).toBe(2);
+    expect(nextPreviewIndex(2, 3)).toBe(0);
+    expect(previousPreviewIndex(0, 3)).toBe(2);
+    expect(previousPreviewIndex(2, 3)).toBe(1);
+  });
+
+  it('stays at zero when there is nothing to preview', () => {
+    expect(nextPreviewIndex(0, 0)).toBe(0);
+    expect(previousPreviewIndex(0, 0)).toBe(0);
+    expect(previewTotalSeconds([])).toBe(0);
+  });
+});

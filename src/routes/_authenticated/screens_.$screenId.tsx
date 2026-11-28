@@ -1,7 +1,7 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useState } from "react";
 import { useQueryClient } from '@tanstack/react-query';
-import { ArrowLeft, ShieldOff, Trash2, Send, Monitor, Settings2, ListVideo, MapPin, RefreshCw, Save, Film, ImageIcon, Globe, ExternalLink, ChevronLeft, ChevronRight, Plus, Minus } from "lucide-react";
+import { ArrowLeft, ShieldOff, Trash2, Send, Monitor, Settings2, ListVideo, MapPin, RefreshCw, Save, Film, ImageIcon, Globe, ChevronLeft, ChevronRight, Plus, Minus, Play } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -23,6 +23,7 @@ import { PlaylistItemSettingsDialog, type ItemSettingMode } from '@/components/p
 import { SLIDE_TRANSITION_LABELS } from '@/lib/slide-transition';
 import { ScreenPowerButtons, ScreenPowerSchedule } from '@/components/screen-power';
 import { PlayerInfoSheet } from '@/components/player-info-sheet';
+import { PlaylistPreviewDialog } from '@/components/playlist-preview';
 import { MEDIA_DRAG_TYPE, PLAYLIST_DRAG_TYPE, readDraggedMedia, readDraggedPlaylist } from '@/lib/media-drag';
 import { canProgramMedia, playlistNameForScreen } from '@/lib/screen-playlist-editor';
 
@@ -93,6 +94,7 @@ function Details({ screen }: { screen: Screen }) {
     finally { setBusy(false); }
   };
   const [mediaQuery, setMediaQuery] = useState("");
+  const [previewOpen, setPreviewOpen] = useState(false);
   const [mediaDropActive, setMediaDropActive] = useState(false);
   const [mediaKind, setMediaKind] = useState<"all" | "image" | "video" | "webpage" | "playlist">("all");
   const shownPlaylists = (mediaKind === "all" || mediaKind === "playlist") ? playlists.filter((p) => p.id !== assignedPlaylist?.id && p.name.toLowerCase().includes(mediaQuery.trim().toLowerCase())) : [];
@@ -165,8 +167,8 @@ function Details({ screen }: { screen: Screen }) {
         <TabsTrigger value="access"><ShieldOff className="mr-2 size-4" />Accès</TabsTrigger>
       </TabsList></div>
       <TabsContent value="content" className="py-6">
-        <div className="grid gap-x-8 gap-y-0 md:grid-cols-[minmax(0,1.4fr)_minmax(260px,1fr)]">
-          <section aria-label="Playlist par défaut" className="order-1 min-w-0 pb-5 md:order-none md:pt-11"><div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3"><div className="min-w-0"><h2 className="text-lg font-semibold">Playlist par défaut</h2><p className="mt-1 truncate text-sm text-muted-foreground">{assignedPlaylist?.name ?? "Aucune playlist affectée"}</p></div><Button asChild variant="outline" size="sm"><Link to="/playlists"><ExternalLink className="size-4" />Playlists</Link></Button></div></section>
+        <div className="grid gap-x-8 gap-y-0 md:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
+          <section aria-label="Playlist par défaut" className="order-1 min-w-0 pb-5 md:order-none md:pt-11"><div className="flex min-w-0 items-center justify-between gap-3"><h2 className="min-w-0 truncate text-lg font-semibold">Playlist par défaut</h2>{assignedPlaylist?.items.length ? <Button variant="outline" size="sm" className="shrink-0" onClick={() => setPreviewOpen(true)}><Play className="size-4" />Prévisualiser</Button> : null}</div></section>
           <section aria-label="Ajouter des médias" className="order-4 min-w-0 pb-4 md:order-none lg:border-l lg:border-border lg:pl-8">
             <div className="mb-4 flex flex-wrap gap-1">{(["all", "image", "video", "webpage", "playlist"] as const).map((t) => <Button key={t} size="sm" variant={mediaKind === t ? "default" : "outline"} className="h-7 px-2 text-xs" onClick={() => setMediaKind(t)}>{t === "all" ? "Tous" : t === "image" ? "Images" : t === "video" ? "Vidéos" : t === "webpage" ? "Pages web" : "Playlists"}</Button>)}</div>
             <h2 className="mb-3 text-lg font-semibold">Ajouter des médias</h2>
@@ -243,6 +245,7 @@ function Details({ screen }: { screen: Screen }) {
       </TabsContent>
     </Tabs>
     {itemSetting && settingItem && assignedPlaylist && <PlaylistItemSettingsDialog key={`${settingItem.id}:${itemSetting.mode}`} mode={itemSetting.mode} name={media.find(file => file.id === settingItem.mediaId)?.name ?? 'Média'} playlistName={assignedPlaylist.name} initial={{ schedule: settingItem.schedule ?? null, transition: settingItem.transition ?? null }} onClose={() => setItemSetting(null)} onSave={async settings => { await savePlaylistItemSettings(assignedPlaylist.id, settingItem.id, settings); refresh(); }} />}
+    <PlaylistPreviewDialog open={previewOpen} onOpenChange={setPreviewOpen} name={assignedPlaylist?.name ?? "Playlist"} items={assignedPlaylist?.items ?? []} media={media} />
     <Dialog open={itemAction !== null} onOpenChange={(open) => { if (!open && !busy) setItemAction(null); }}><DialogContent>
       <DialogHeader><DialogTitle>{itemAction?.action === 'remove' ? 'Retirer ce média de la playlist ?' : itemAction?.action === 'duplicate' ? 'Dupliquer cet élément ?' : 'Modifier l’ordre de la playlist ?'}</DialogTitle><DialogDescription>Cette modification s’applique à la playlist « {assignedPlaylist?.name} » et à toutes les TV qui la diffusent.{itemAction?.action === 'remove' && ' Le fichier reste dans la médiathèque.'}{itemAction?.action === 'duplicate' && ' La copie réutilise le même fichier et conserve des réglages indépendants.'}</DialogDescription></DialogHeader>
       <DialogFooter><Button variant="outline" disabled={busy} onClick={() => setItemAction(null)}>Annuler</Button><Button variant={itemAction?.action === 'remove' ? 'destructive' : 'default'} disabled={busy} onClick={() => void applyItemAction()}>{busy ? 'Enregistrement…' : 'Confirmer'}</Button></DialogFooter>

@@ -279,3 +279,13 @@
 
 ## Disposition des blocs de la fiche TV
 - [x] Placer les filtres Tous/Images/Vidéos/Pages web au-dessus des deux blocs, et aligner « Playlist par défaut » et « Ajouter des médias » sur la même ligne.
+
+## Retrait de deux blocs de la fiche TV
+- [x] Retirer le bouton « Playlists » et la ligne du nom de playlist sous « Playlist par défaut » ; titres toujours alignés.
+
+## Prévisualisation de la liste de lecture
+- [x] Ajouter une prévisualisation de la playlist depuis la fiche TV, sans affecter l'écran diffusé.
+
+## Colonnes de même largeur
+- [x] Donner la même largeur aux colonnes « Playlist par défaut » et « Ajouter des médias ».
+- [ ] Donner la même largeur aux colonnes « Playlist par défaut » et « Ajouter des médias ».
