@@ -206,8 +206,6 @@ function Details({ screen }: { screen: Screen }) {
         </div>
       </TabsContent>
       <TabsContent value="settings" className="py-6">
-      <ScreenOverlayPanel key={`${screen.overlayMediaId}:${JSON.stringify(screen.overlaySettings)}`} screen={screen} media={media} onChange={refresh} />
-      <div className="mb-6"><ScreenPowerSchedule key={JSON.stringify(screen.powerSchedule)} screen={screen} onChange={refresh} /></div>
     <form className="space-y-6" onSubmit={async (event) => { event.preventDefault(); setBusy(true); try { await updateScreen(screen.id, { name: name.trim(), location: location.trim(), groupId: groupId === "none" ? null : groupId, playlistId: playlistId === "none" ? null : playlistId, displayRotation: rotation, soundEnabled: sound, ...(code !== screen.pairingCode ? { pairingCode: code } : {}) }); refresh(); toast.success("Écran enregistré"); } catch (err) { toast.error(err instanceof Error && err.message ? err.message : "L’enregistrement a échoué"); } finally { setBusy(false); } }}>
       <div className="grid gap-8 lg:grid-cols-2"><section className="min-w-0 space-y-4"><h2 className="text-lg font-semibold">Identité et emplacement</h2>
       <div className="space-y-2"><Label htmlFor="screen-name">Nom</Label><Input id="screen-name" required maxLength={120} value={name} onChange={(e) => setName(e.target.value)} /></div>
@@ -216,11 +214,13 @@ function Details({ screen }: { screen: Screen }) {
       </section><section className="min-w-0 space-y-4 lg:border-l lg:border-border lg:pl-8"><h2 className="text-lg font-semibold">Diffusion</h2>
       <div className="space-y-2"><Label htmlFor="screen-group">Groupe</Label><Select value={groupId} onValueChange={setGroupId}><SelectTrigger id="screen-group" className="w-full"><SelectValue /></SelectTrigger><SelectContent><SelectItem value="none">Aucun groupe</SelectItem>{groups.map((g) => <SelectItem key={g.id} value={g.id}>{g.name}</SelectItem>)}</SelectContent></Select><p className="text-xs text-muted-foreground">La playlist du groupe est appliquée automatiquement à la TV.</p></div>
       <div className="space-y-2"><Label htmlFor="screen-playlist">Playlist affectée</Label><Select value={playlistId} onValueChange={setPlaylistId}><SelectTrigger id="screen-playlist" className="w-full"><SelectValue /></SelectTrigger><SelectContent><SelectItem value="none">Aucune</SelectItem>{playlists.map((p) => <SelectItem key={p.id} value={p.id}>{p.name}</SelectItem>)}</SelectContent></Select></div>
-      </section></div><section className="border-t border-border pt-4">
+      </section></div><section className="space-y-2 border-t border-border pt-6"><h2 className="text-lg font-semibold">Affichage et son</h2>
       <DisplayRotationPicker value={rotation} onChange={setRotation} disabled={busy} />
       <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-4 border-t border-border py-4"><div className="min-w-0"><Label htmlFor="screen-sound">Son de la musique de fond</Label><p className="text-xs text-muted-foreground">La musique est choisie dans la playlist ; ici, vous l’activez ou la coupez sur cette TV.</p></div><Switch id="screen-sound" checked={sound} disabled={busy} onCheckedChange={setSound} /></div>
       </section><div className="sticky bottom-0 z-10 flex items-center justify-end gap-3 border-t border-border bg-background py-4"><Button type="button" variant="outline" disabled={busy || !dirty} onClick={reset}>Annuler</Button><Button disabled={busy || !dirty || !name.trim() || !/^\d{6}$/.test(code)}><Save />{busy ? "Enregistrement…" : "Enregistrer"}</Button></div>
     </form>
+      <div className="mt-8 space-y-8 border-t border-border pt-8"><ScreenPowerSchedule key={JSON.stringify(screen.powerSchedule)} screen={screen} onChange={refresh} />
+      <div className="border-t border-border pt-8"><ScreenOverlayPanel key={`${screen.overlayMediaId}:${JSON.stringify(screen.overlaySettings)}`} screen={screen} media={media} onChange={refresh} /></div></div>
       </TabsContent>
       <TabsContent value="commands" className="py-6">
     <section>
