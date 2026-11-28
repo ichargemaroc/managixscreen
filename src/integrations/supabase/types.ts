@@ -477,6 +477,7 @@ export type Database = {
           file_path: string | null
           file_size: number | null
           file_type: string | null
+          folder_id: string | null
           id: string
           name: string
           path: string
@@ -493,6 +494,7 @@ export type Database = {
           file_path?: string | null
           file_size?: number | null
           file_type?: string | null
+          folder_id?: string | null
           id?: string
           name: string
           path: string
@@ -509,6 +511,7 @@ export type Database = {
           file_path?: string | null
           file_size?: number | null
           file_type?: string | null
+          folder_id?: string | null
           id?: string
           name?: string
           path?: string
@@ -518,6 +521,35 @@ export type Database = {
           user_id?: string
           webpage_fullscreen?: boolean
           webpage_url?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "media_folder_id_fkey"
+            columns: ["folder_id"]
+            isOneToOne: false
+            referencedRelation: "media_folders"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      media_folders: {
+        Row: {
+          created_at: string
+          id: string
+          name: string
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          name: string
+          user_id?: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          name?: string
+          user_id?: string
         }
         Relationships: []
       }

@@ -10,16 +10,18 @@ type Props = {
   onDelete: () => void;
   onRename: () => void;
   onManage: () => void;
+  onMove: () => void;
+  onReplace?: (() => void) | undefined;
 };
 
-export function MediaActionMenu({ name, busy, onAdd, onRemove, onDelete, onRename, onManage }: Props) {
+export function MediaActionMenu({ name, busy, onAdd, onRemove, onDelete, onRename, onManage, onMove, onReplace }: Props) {
   return <DropdownMenu>
     <DropdownMenuTrigger asChild><Button variant="ghost" size="icon" disabled={busy} aria-label={`Actions pour ${name}`} title="Actions du média"><EllipsisVertical /></Button></DropdownMenuTrigger>
     <DropdownMenuContent align="end" sideOffset={6} className="w-96 max-w-[calc(100vw-2rem)] p-2 [&_[role=menuitem]]:gap-3 [&_[role=menuitem]]:px-3 [&_[role=menuitem]]:py-3 [&_[role=menuitem]]:whitespace-normal [&_[role=menuitem]]:leading-5">
       <DropdownMenuItem onSelect={onAdd}><ListPlus className="text-muted-foreground" /><span>Ajouter aux listes de lecture de plusieurs écrans</span></DropdownMenuItem>
       <DropdownMenuItem onSelect={onRemove}><ListX className="text-muted-foreground" /><span>Retirer de toutes les listes de lecture</span></DropdownMenuItem>
-      <DropdownMenuItem disabled title="Les dossiers ne sont pas encore disponibles"><FolderInput /><span>Déplacer vers un autre dossier <span className="text-xs">(indisponible)</span></span></DropdownMenuItem>
-      <DropdownMenuItem disabled title="Le remplacement de fichier n’est pas encore disponible"><RefreshCw /><span>Remplacer le fichier <span className="text-xs">(indisponible)</span></span></DropdownMenuItem>
+      <DropdownMenuItem onSelect={onMove}><FolderInput className="text-muted-foreground" /><span>Déplacer vers un autre dossier</span></DropdownMenuItem>
+      {onReplace && <DropdownMenuItem onSelect={onReplace}><RefreshCw className="text-muted-foreground" /><span>Remplacer le fichier</span></DropdownMenuItem>}
       <DropdownMenuItem onSelect={onRename}><Pencil className="text-muted-foreground" /><span>Renommer</span></DropdownMenuItem>
       <DropdownMenuItem onSelect={onDelete} className="text-destructive focus:text-destructive"><Trash2 /><span>Supprimer le fichier</span></DropdownMenuItem>
       <DropdownMenuSeparator />

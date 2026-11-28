@@ -65,7 +65,7 @@ use the editor.
 - Wall media placement uses normalized offsets and a uniform scale persisted by the owner-scoped wall RPC; previews and native playback share wallMediaRect so movement and resizing change actual cropping without distortion.
 - Item menus use stable entry IDs and store actions; explicit duplication reuses media, while ordinary adds prevent duplicates. Cached per-entry schedules use corrected local time in standard/zoned playback, preserving offline rules and permissions.
 - Screen-detail image previews use per-media compressed thumbnail queries from the store and reuse the media-library cache, avoiding full-library signing on metadata pages.
-- Media library menus reuse existing store actions and transactional playlist saves; unsupported folder and replacement operations stay explicitly disabled to avoid implying unimplemented capabilities.
+- Media library menus reuse store actions; folders are owner-scoped rows (media.folder_id, set null on folder delete) and file replacement uploads a new generated key while keeping the media id, so playlists stay intact and affected screens refresh.
 - Library video thumbnails extract muted, bounded frames only for visible items, serialize extraction and cache images in the session QueryClient; never alter stored videos or player playback.
 - The paginated media library reads metadata first and resolves thumbnail or original links only for mounted cards and opened previews, avoiding full-library signing while preserving other media consumers.
 - Web library thumbnails use visible-only, non-interactive sandboxed miniature frames with autoplay denied; cross-origin sites and allow-listed internal paths retain origin, and embedding restrictions are never bypassed.

@@ -39,7 +39,7 @@ export type Screen = {
   powerOverride?: PowerOverride | null; powerSchedule?: PowerSchedule | null;
 };
 export type DeviceCommand = { id: string; screenId: string; command: z.infer<typeof deviceCommand>; status: string; createdAt: string; deliveredAt: string | null; acknowledgedAt: string | null; expiresAt: string; error: string | null; wallId: string | null; testId: string | null; payload: unknown };
-export type Media = { id: string; name: string; type: "image" | "video" | "webpage"; size: number; duration: number | null; url: string; thumbnailUrl?: string; path: string; createdAt: string; refreshMinutes?: number; fullscreen?: boolean };
+export type Media = { id: string; name: string; type: "image" | "video" | "webpage"; size: number; duration: number | null; url: string; thumbnailUrl?: string; path: string; createdAt: string; folderId?: string | null; refreshMinutes?: number; fullscreen?: boolean };
 export type PlaylistItem = { id: string; mediaId: string; duration: number; schedule?: ItemSchedule | null; transition?: SlideTransition | null };
 export type Playlist = { id: string; name: string; description: string; items: PlaylistItem[]; createdAt: string; slideTransition?: SlideTransition; ticker?: Ticker };
 export type Schedule = {
@@ -152,7 +152,7 @@ export async function fetchAll(queryClient: QueryClient, scope: StoreScope = 'me
   const mediaUrls = scope === 'media' ? await loadMediaUrls(queryClient, media.data ?? []) : new Map<string, { url: string; thumbnailUrl: string }>();
   const mediaRows = (media.data ?? []).map((m) => ({
       id: m.id, name: m.name, type: m.type as Media['type'], size: m.size,
-      duration: m.duration, path: m.path, url: m.type === 'webpage' ? m.webpage_url ?? '' : mediaUrls.get(m.path)?.url ?? '', createdAt: m.created_at,
+      duration: m.duration, path: m.path, folderId: m.folder_id ?? null, url: m.type === 'webpage' ? m.webpage_url ?? '' : mediaUrls.get(m.path)?.url ?? '', createdAt: m.created_at,
       thumbnailUrl: mediaUrls.get(m.path)?.thumbnailUrl ?? '',
       refreshMinutes: m.refresh_minutes, fullscreen: m.webpage_fullscreen,
     }));
@@ -421,6 +421,40 @@ export async function deleteMedia(m: Media) {
   }
   const { error } = await supabase.from("media").delete().eq("id", m.id);
   if (error) throw error;
+}
+
+export type MediaFolder = { id: string; name: string };
+export const mediaFoldersOptions = () => queryOptions({
+  queryKey: ['media-folders'],
+  queryFn: async (): Promise<MediaFolder[]> => {
+    const { data, error } = await supabase.from('media_folders').select('id,name').order('name');
+    if (error) throw error;
+    return data ?? [];
+  },
+});
+
+export async function createMediaFolder(name: string) {
+  const { data, error } = await supabase.from('media_folders').insert({ name: name.trim(), user_id: await userId() }).select('id,name').single();
+  if (error) throw new Error(error.code === '23505' ? 'Ce dossier existe déjà.' : 'Le dossier n’a pas pu être créé.');
+  return data as MediaFolder;
+}
+
+export async function moveMediaToFolder(ids: string[], folderId: string | null) {
+  const { error } = await supabase.from('media').update({ folder_id: folderId }).in('id', ids);
+  if (error) throw error;
+}
+
+/** Replaces a stored file under a new generated key, keeping the media id so playlists stay intact. */
+export async function replaceMediaFile(m: Media, file: File, duration: number | null) {
+  if (m.type === 'webpage' || mediaKind(file.type, file.name) !== m.type) throw new Error(m.type === 'video' ? 'Choisissez une vidéo.' : 'Choisissez une image.');
+  const path = `${await userId()}/${mediaStorageFilename(file.name, crypto.randomUUID())}`;
+  const up = await supabase.storage.from('media').upload(path, file, { contentType: mediaMimeType(file.type, file.name) });
+  if (up.error) throw up.error;
+  const { error } = await supabase.from('media').update({ path, size: file.size, duration: m.type === 'video' ? duration : m.duration }).eq('id', m.id);
+  if (error) { await supabase.storage.from('media').remove([path]); throw error; }
+  await supabase.storage.from('media').remove([m.path]);
+  const { data: items } = await supabase.from('playlist_items').select('playlist_id').eq('media_id', m.id);
+  for (const id of new Set((items ?? []).map(i => i.playlist_id))) await refreshPlaylistScreens(id);
 }
 
 export async function renameMedia(id: string, name: string) {

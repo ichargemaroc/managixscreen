@@ -1,7 +1,8 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useRef, useState } from "react";
-import { useQuery } from '@tanstack/react-query';
-import { Image as ImageIcon, Upload, Trash2, ListPlus, ListX, X, Check, ChevronLeft, ChevronRight } from "lucide-react";
+import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { Image as ImageIcon, Upload, Trash2, FolderInput, FolderPlus, ListPlus, ListX, X, Check, ChevronLeft, ChevronRight } from "lucide-react";
 import { toast } from "sonner";
 import { PageHeader, EmptyState } from "@/components/app-shell";
 import { Button } from "@/components/ui/button";
@@ -11,7 +12,7 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { mediaKind } from "@/lib/signage-rules";
-import { useStore, formatBytes, formatDuration, addMedia, deleteMedia, renameMedia, savePlaylistItems, mediaPreviewOptions, type Media } from "@/lib/store";
+import { useStore, formatBytes, formatDuration, addMedia, deleteMedia, renameMedia, savePlaylistItems, mediaPreviewOptions, mediaFoldersOptions, createMediaFolder, moveMediaToFolder, replaceMediaFile, type Media } from "@/lib/store";
 import { WebpageEditor } from '@/components/webpage-editor';
 import { WebpagePreview } from '@/components/webpage-preview';
 import { MediaActionMenu } from '@/components/media-action-menu';
@@ -57,8 +58,32 @@ function MediaPage() {
   const [pageNumber, setPageNumber] = useState(1);
   const [filters, setFilters] = useState(emptyMediaFilters);
   const grid = useRef<HTMLDivElement>(null);
+  const queryClient = useQueryClient();
+  const folders = useQuery(mediaFoldersOptions()).data ?? [];
+  const [folder, setFolder] = useState('all');
+  const [moving, setMoving] = useState<Media[] | null>(null);
+  const [target, setTarget] = useState('none');
+  const [newFolder, setNewFolder] = useState('');
+  const replaceInput = useRef<HTMLInputElement>(null);
+  const [replacing, setReplacing] = useState<Media | null>(null);
+  async function addFolder() {
+    try { const f = await createMediaFolder(newFolder); await queryClient.invalidateQueries({ queryKey: ['media-folders'] }); setTarget(f.id); setNewFolder(''); }
+    catch (e) { toast.error(e instanceof Error ? e.message : 'Le dossier n’a pas pu être créé.'); }
+  }
+  async function applyMove() {
+    if (!moving) return; setBusy(true);
+    try { await moveMediaToFolder(moving.map(m => m.id), target === 'none' ? null : target); refresh(); setMoving(null); toast.success('Média déplacé'); }
+    catch { toast.error('Le déplacement a échoué'); } finally { setBusy(false); }
+  }
+  async function onReplace(file: File | undefined) {
+    const m = replacing; if (!file || !m) return; setBusy(true);
+    try {
+      const duration = m.type === 'video' ? await readDuration(URL.createObjectURL(file)) : null;
+      await replaceMediaFile(m, file, duration); refresh(); toast.success('Fichier remplacé, les écrans vont se mettre à jour');
+    } catch (e) { toast.error(e instanceof Error ? e.message : 'Le remplacement a échoué'); } finally { setBusy(false); setReplacing(null); }
+  }
   const now = new Date();
-  const list = media.filter((m) => (tab === "all" || m.type === tab) && m.name.toLowerCase().includes(q.toLowerCase()) && matchesMediaFilters(m, filters, now));
+  const list = media.filter((m) => (tab === "all" || m.type === tab) && m.name.toLowerCase().includes(q.toLowerCase()) && matchesMediaFilters(m, filters, now) && (folder === 'all' || (folder === 'none' ? !m.folderId : m.folderId === folder)));
   const pagination = mediaPage(list, pageNumber);
   const pageItems = pagination.items;
   function changePage(next: number) {
@@ -134,6 +159,16 @@ function MediaPage() {
     <div className="mx-auto max-w-7xl">
       <PageHeader title="Médiathèque" description="Photos et vidéos disponibles pour vos playlists."
         action={<div className="flex gap-2"><WebpageEditor /><Button onClick={() => input.current?.click()} disabled={uploading}><Upload /> {uploading ? "Import en cours…" : "Importer"}</Button></div>} />
+      <input ref={replaceInput} type="file" accept={replacing?.type === 'video' ? 'video/*,.mp4' : 'image/*'} hidden onChange={(e) => { void onReplace(e.target.files?.[0]); e.target.value = ''; }} />
+      <Dialog open={!!moving} onOpenChange={open => { if (!open && !busy) setMoving(null); }}><DialogContent>
+        <DialogHeader><DialogTitle>Déplacer vers un dossier</DialogTitle></DialogHeader>
+        <p className="break-words text-sm text-muted-foreground">{moving?.length === 1 ? moving[0]?.name : `${moving?.length ?? 0} fichiers sélectionnés`}</p>
+        <Select value={target} onValueChange={setTarget}><SelectTrigger aria-label="Dossier de destination"><SelectValue /></SelectTrigger><SelectContent>
+          <SelectItem value="none">Sans dossier</SelectItem>{folders.map(f => <SelectItem key={f.id} value={f.id}>{f.name}</SelectItem>)}
+        </SelectContent></Select>
+        <div className="flex gap-2"><Input aria-label="Nom du nouveau dossier" placeholder="Nouveau dossier…" value={newFolder} onChange={e => setNewFolder(e.target.value)} /><Button variant="outline" disabled={!newFolder.trim()} onClick={() => void addFolder()}><FolderPlus />Créer</Button></div>
+        <div className="flex justify-end gap-2"><Button variant="outline" disabled={busy} onClick={() => setMoving(null)}>Annuler</Button><Button disabled={busy} onClick={() => void applyMove()}><FolderInput />{busy ? 'En cours…' : 'Déplacer'}</Button></div>
+      </DialogContent></Dialog>
       <input ref={input} type="file" accept="image/*,video/*,.mp4" multiple hidden onChange={(e) => { onFiles(e.target.files); e.target.value = ""; }} />
       {media.length === 0 ? (
         <div onDragOver={(e) => e.preventDefault()} onDrop={(e) => { e.preventDefault(); onFiles(e.dataTransfer.files); }}>
@@ -148,6 +183,10 @@ function MediaPage() {
             </TabsList></Tabs>
             <div className="mb-3 flex min-w-0 flex-wrap items-center gap-2">
               <Input className="h-10 min-w-0 flex-1 sm:w-44" aria-label="Rechercher un média" placeholder="Rechercher…" value={q} onChange={(e) => { setQ(e.target.value); setPageNumber(1); }} />
+              <Select value={folder} onValueChange={v => { setFolder(v); setPageNumber(1); }}><SelectTrigger className="h-10 w-44" aria-label="Dossier"><SelectValue /></SelectTrigger><SelectContent>
+                <SelectItem value="all">Tous les dossiers</SelectItem><SelectItem value="none">Sans dossier</SelectItem>
+                {folders.map(f => <SelectItem key={f.id} value={f.id}>{f.name}</SelectItem>)}
+              </SelectContent></Select>
               <MediaFilterMenu value={filters} onApply={next => { setFilters(next); setTab('all'); setPageNumber(1); }} />
             </div>
           </div>
@@ -156,6 +195,7 @@ function MediaPage() {
             <span className="mr-auto text-sm text-muted-foreground">{selectedMedia.length} sélectionné(s)</span>
             <Button variant="outline" size="sm" disabled={busy || !selectedMedia.length} onClick={() => openAction('add', selectedMedia)}><ListPlus />Ajouter aux playlists</Button>
             <Button variant="outline" size="sm" disabled={busy || !selectedMedia.length} onClick={() => openAction('remove', selectedMedia)}><ListX />Retirer des playlists</Button>
+            <Button variant="outline" size="sm" disabled={busy || !selectedMedia.length} onClick={() => { setTarget('none'); setMoving(selectedMedia); }}><FolderInput />Déplacer</Button>
             <Button variant="destructive" size="sm" disabled={busy || !selectedMedia.length} onClick={() => openAction('delete', selectedMedia)}><Trash2 />Supprimer</Button>
             <Button variant="ghost" size="icon" aria-label="Terminer la sélection" title="Terminer la sélection" onClick={() => { setManaging(false); setSelected([]); }}><X /></Button>
           </div>}
@@ -174,7 +214,7 @@ function MediaPage() {
                     <p className="text-xs text-muted-foreground">{m.type === 'webpage' ? `Page Web · ${formatDuration(m.duration)}` : `${m.type === "image" ? "Photo" : "Vidéo"} · ${formatBytes(m.size)}`}{m.type === "video" ? ` · ${formatDuration(m.duration)}` : ""}</p>
                   </div>
                   <div className="flex shrink-0 flex-col">{m.type === 'webpage' && <WebpageEditor key={`${m.id}:${m.url}`} media={m} />}
-                  <MediaActionMenu name={m.name} busy={busy} onAdd={() => openAction('add', [m])} onRemove={() => openAction('remove', [m])} onDelete={() => openAction('delete', [m])} onRename={() => { setRenaming(m); setName(m.name); }} onManage={() => { setManaging(true); setSelected([m.id]); }} /></div>
+                  <MediaActionMenu name={m.name} busy={busy} onAdd={() => openAction('add', [m])} onRemove={() => openAction('remove', [m])} onDelete={() => openAction('delete', [m])} onRename={() => { setRenaming(m); setName(m.name); }} onManage={() => { setManaging(true); setSelected([m.id]); }} onMove={() => { setTarget(m.folderId ?? 'none'); setMoving([m]); }} onReplace={m.type === 'webpage' ? undefined : () => { setReplacing(m); replaceInput.current?.click(); }} /></div>
                 </div>
               </Card>
             ))}
