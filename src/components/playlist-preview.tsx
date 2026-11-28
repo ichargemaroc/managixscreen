@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { ChevronLeft, ChevronRight, ListVideo, Pause, Play } from 'lucide-react';
 import { Button } from '@/components/ui/button';
@@ -21,21 +21,29 @@ export function PlaylistPreviewDialog({ open, onOpenChange, name, items, media, 
   media: Media[];
   rotation?: DisplayRotation;
 }) {
-  const entries = buildPreviewSequence(items, media);
+  const [now, setNow] = useState(0);
+  const entries = buildPreviewSequence(items, media, now);
   const dimensions = previewScreenDimensions(rotation);
   const portrait = dimensions.height > dimensions.width;
   const [index, setIndex] = useState(0);
   const [playing, setPlaying] = useState(true);
   const safeIndex = entries.length ? Math.min(index, entries.length - 1) : 0;
   const current = entries[safeIndex];
-
-  useEffect(() => { if (open) { setIndex(0); setPlaying(true); } }, [open]);
+  const currentKey = `${safeIndex}:${current?.item.id ?? ''}`;
+  const [readyKey, setReadyKey] = useState<string | null>(null);
 
   useEffect(() => {
-    if (!open || !playing || !current || entries.length < 2) return;
+    if (!open) return;
+    setIndex(0); setPlaying(true); setReadyKey(null); setNow(Date.now());
+    const tick = setInterval(() => setNow(Date.now()), 1000);
+    return () => clearInterval(tick);
+  }, [open]);
+
+  useEffect(() => {
+    if (!open || !playing || !current || entries.length < 2 || readyKey !== currentKey || current.media?.type === 'video') return;
     const timer = setTimeout(() => setIndex(nextPreviewIndex(safeIndex, entries.length)), Math.max(1, current.item.duration) * 1000);
     return () => clearTimeout(timer);
-  }, [open, playing, safeIndex, entries.length, current?.item.duration]);
+  }, [open, playing, safeIndex, entries.length, current?.item.duration, current?.media?.type, readyKey, currentKey]);
 
   const total = previewTotalSeconds(entries);
 
@@ -44,18 +52,18 @@ export function PlaylistPreviewDialog({ open, onOpenChange, name, items, media, 
       <DialogContent className={`max-h-[94dvh] overflow-y-auto ${portrait ? 'sm:max-w-lg' : 'sm:max-w-4xl'}`}>
         <DialogHeader className="min-w-0 pr-6">
           <DialogTitle className="break-words">{name} — Aperçu</DialogTitle>
-          <DialogDescription>{portrait ? 'Portrait · 9:16' : 'Paysage · 16:9'} · {rotation}°</DialogDescription>
+          <DialogDescription>Playlist par défaut · {portrait ? 'Portrait · 9:16' : 'Paysage · 16:9'} · {rotation}°</DialogDescription>
         </DialogHeader>
         {!entries.length ? (
           <div className="flex flex-col items-center gap-3 border-y border-border py-12 text-muted-foreground">
             <ListVideo className="size-9" strokeWidth={1.25} />
-            <p className="text-sm">Cette playlist est vide.</p>
+            <p className="text-sm">{items.length ? 'Aucun média programmé pour cet horaire.' : 'Cette playlist est vide.'}</p>
           </div>
         ) : (
           <div className="min-w-0">
             <div className="playlist-preview-device" data-orientation={portrait ? 'portrait' : 'landscape'}>
             <div key={`${safeIndex}-${current?.item.id ?? 'x'}`} className="playlist-preview-screen" role="region" aria-label={`Écran ${portrait ? 'portrait' : 'paysage'}`}>
-              {current?.media ? <PreviewMedia media={current.media} /> : (
+              {current?.media ? <PreviewMedia media={current.media} playing={playing} loop={entries.length === 1} onReady={() => setReadyKey(currentKey)} onEnded={() => setIndex(nextPreviewIndex(safeIndex, entries.length))} /> : (
                 <p role="alert" className="flex h-full items-center justify-center p-6 text-center text-sm">Ce média n’est plus disponible dans la médiathèque.</p>
               )}
             </div>
@@ -76,8 +84,8 @@ export function PlaylistPreviewDialog({ open, onOpenChange, name, items, media, 
               <ul aria-label="Médias de la playlist" className="mt-4 flex gap-2 overflow-x-auto border-t border-border pt-3">
                 {entries.map((entry, i) => (
                   <li key={entry.item.id}>
-                    <button
-                      type="button"
+                    <Button
+                      variant="ghost"
                       onClick={() => { setIndex(i); setPlaying(false); }}
                       aria-label={`Aller au média ${i + 1}`}
                       aria-current={i === safeIndex}
@@ -86,7 +94,7 @@ export function PlaylistPreviewDialog({ open, onOpenChange, name, items, media, 
                       <span className="block h-10 w-16 overflow-hidden rounded bg-muted">
                         {entry.media ? <MediaThumbnail media={entry.media} /> : <ListVideo className="size-4 text-muted-foreground" />}
                       </span>
-                    </button>
+                    </Button>
                   </li>
                 ))}
               </ul>
@@ -98,15 +106,21 @@ export function PlaylistPreviewDialog({ open, onOpenChange, name, items, media, 
   );
 }
 
-function PreviewMedia({ media }: { media: Media }) {
+function PreviewMedia({ media, playing, loop, onReady, onEnded }: { media: Media; playing: boolean; loop: boolean; onReady: () => void; onEnded: () => void }) {
   const [failed, setFailed] = useState(false);
+  const video = useRef<HTMLVideoElement>(null);
   const { data: url, isPending, isError } = useQuery(mediaPreviewOptions(media));
+  useEffect(() => {
+    if (!video.current) return;
+    if (playing) void video.current.play().catch(() => {});
+    else video.current.pause();
+  }, [playing, url]);
   if (isPending) return <div role="status" className="flex h-full items-center justify-center text-sm">Chargement de l’aperçu…</div>;
   if (failed || isError || !url) return <p role="alert" className="flex h-full items-center justify-center p-6 text-center text-sm">Impossible de charger ce média. Réessayez dans un instant.</p>;
-  if (media.type === 'webpage') return <WebpagePreview url={url} name={media.name} screen />;
+  if (media.type === 'webpage') return <WebpagePreview url={url} name={media.name} screen onLoad={onReady} />;
   return <div className="flex h-full w-full items-center justify-center overflow-hidden">
     {media.type === 'image'
-      ? <img src={url} alt={media.name} onError={() => setFailed(true)} className="h-full w-full object-contain" />
-      : <video src={url} controls autoPlay muted playsInline onError={() => setFailed(true)} className="h-full w-full object-contain" />}
+      ? <img src={url} alt={media.name} onLoad={onReady} onError={() => setFailed(true)} className="h-full w-full object-contain" />
+      : <video ref={video} src={url} autoPlay={playing} loop={loop} muted playsInline onLoadedData={onReady} onEnded={onEnded} onError={() => setFailed(true)} className="h-full w-full object-contain" />}
   </div>;
 }

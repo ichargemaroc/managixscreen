@@ -10,6 +10,7 @@ import { Input } from "@/components/ui/input";
 import { MediaThumbnail } from "@/components/media-thumbnail";
 import { VideoThumbnail } from "@/components/video-thumbnail";
 import { MEDIA_DRAG_TYPE, readDraggedMedia } from '@/lib/media-drag';
+import { movePlaylistItem, playlistItemRun } from '@/lib/playlist-item-actions';
 import { Checkbox } from "@/components/ui/checkbox";
 import { resolveAssignmentTargets, resolvePlaylistAudience, sameAssignmentSelection } from "@/lib/assignment-targets";
 import { PlaylistMusicPanel } from "@/components/screen-music-panel";
@@ -65,7 +66,7 @@ function Playlists() {
 }
 
 function Editor({ playlist, onBack }: { playlist: Playlist; onBack: () => void }) {
-  const { media, screens, groups, refresh } = useStore();
+  const { media, screens, groups, playlists, refresh } = useStore();
   const [drag, setDrag] = useState<number | null>(null);
   const [mediaDropActive, setMediaDropActive] = useState(false);
   const audience = resolvePlaylistAudience(groups, screens, playlist.id);
@@ -111,8 +112,7 @@ function Editor({ playlist, onBack }: { playlist: Playlist; onBack: () => void }
     void persist([...items, { id: crypto.randomUUID(), mediaId, duration: m.type === "image" ? 10 : Math.round(m.duration ?? 10) }]);
   };
   const move = (from: number, to: number) => {
-    const next = [...items]; const [x] = next.splice(from, 1); if (x) next.splice(to, 0, x);
-    void persist(next);
+    void persist(movePlaylistItem(items, from, to));
   };
   const assign = async () => {
     setAssigning(true);
@@ -151,6 +151,13 @@ function Editor({ playlist, onBack }: { playlist: Playlist; onBack: () => void }
           {items.length === 0 ? <p className="py-10 text-center text-sm text-muted-foreground">Ajoutez des médias depuis le panneau « Ajouter des médias ».</p> : (
             <ul className="space-y-3">
               {items.map((it, i) => {
+                if (it.blockPlaylistId) {
+                  const run = playlistItemRun(items, i);
+                  if (run.start !== i) return null;
+                  const block = items.slice(run.start, run.end);
+                  const blockName = playlists.find(p => p.id === it.blockPlaylistId)?.name ?? 'Playlist';
+                  return <li key={it.id} draggable={!busy} onDragStart={() => setDrag(i)} onDragOver={e => e.preventDefault()} onDrop={() => { if (drag !== null && drag !== i) move(drag, i); setDrag(null); }} className="flex min-h-20 items-center gap-3 rounded-lg border border-border bg-card p-3"><GripVertical className="size-4 shrink-0 cursor-grab text-muted-foreground" /><ListVideo className="size-5 shrink-0 text-primary" /><div className="min-w-0 flex-1"><p className="truncate text-sm font-medium">{blockName}</p><p className="text-xs text-muted-foreground">Playlist · {block.length} média(s) · non modifiable ici</p></div><span className="text-xs text-muted-foreground">{formatDuration(block.reduce((total, entry) => total + entry.duration, 0))}</span><Button disabled={busy} variant="ghost" size="icon" aria-label={`Retirer la playlist ${blockName}`} className="shrink-0 text-destructive" onClick={() => void persist(items.filter(entry => entry.blockPlaylistId !== it.blockPlaylistId))}><Trash2 className="size-5" /></Button></li>;
+                }
                 const m = media.find((x) => x.id === it.mediaId); if (!m) return null;
                 return (
                   <li key={it.id} draggable onDragStart={() => setDrag(i)} onDragOver={(e) => e.preventDefault()} onDrop={() => { if (drag !== null && drag !== i) move(drag, i); setDrag(null); }}

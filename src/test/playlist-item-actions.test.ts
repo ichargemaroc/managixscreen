@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { changePlaylistItem } from '@/lib/playlist-item-actions';
+import { changePlaylistItem, movePlaylistItem, playlistItemRun } from '@/lib/playlist-item-actions';
 
 describe('playlist item actions', () => {
   const items = [{ mediaId: 'photo-a', duration: 10 }, { mediaId: 'photo-b', duration: 20 }, { mediaId: 'photo-c', duration: 30 }];
@@ -16,5 +16,23 @@ describe('playlist item actions', () => {
   });
   it('removes only the selected photo from the playlist', () => {
     expect(changePlaylistItem(items, 1, 'remove')).toEqual([items[0], items[2]]);
+  });
+  it('moves a standalone medium past a whole playlist block instead of splitting it', () => {
+    const block = [{ id: 'a', blockPlaylistId: 'p1' }, { id: 'b', blockPlaylistId: 'p1' }];
+    const extra = { id: 'x', blockPlaylistId: null };
+    expect(changePlaylistItem([...block, extra], 2, 'up').map(i => i.id)).toEqual(['x', 'a', 'b']);
+    expect(changePlaylistItem([extra, ...block], 0, 'down').map(i => i.id)).toEqual(['a', 'b', 'x']);
+  });
+  it('reports only a contiguous fragment of an already split historical block', () => {
+    const split = [{ id: 'a', blockPlaylistId: 'p1' }, { id: 'x', blockPlaylistId: null }, { id: 'b', blockPlaylistId: 'p1' }];
+    expect(playlistItemRun(split, 0)).toEqual({ start: 0, end: 1 });
+    expect(playlistItemRun(split, 2)).toEqual({ start: 2, end: 3 });
+    expect(split.map(i => i.id)).toEqual(['a', 'x', 'b']);
+  });
+  it('dragging to either member of a block keeps the block whole', () => {
+    const rows = [{ id: 'x', blockPlaylistId: null }, { id: 'a', blockPlaylistId: 'p1' }, { id: 'b', blockPlaylistId: 'p1' }, { id: 'y', blockPlaylistId: null }];
+    expect(movePlaylistItem(rows, 0, 1).map(i => i.id)).toEqual(['a', 'b', 'x', 'y']);
+    expect(movePlaylistItem(rows, 3, 2).map(i => i.id)).toEqual(['x', 'y', 'a', 'b']);
+    expect(movePlaylistItem(rows, 2, 0).map(i => i.id)).toEqual(['a', 'b', 'x', 'y']);
   });
 });

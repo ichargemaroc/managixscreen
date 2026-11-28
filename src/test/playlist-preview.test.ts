@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { buildPreviewSequence, nextPreviewIndex, previewTotalSeconds, previousPreviewIndex, previewScreenDimensions } from '@/lib/playlist-preview';
+import { buildPreviewSequence, copyPlaylistBlock, nextPreviewIndex, previewTotalSeconds, previousPreviewIndex, previewScreenDimensions } from '@/lib/playlist-preview';
+import { DEFAULT_ITEM_SCHEDULE } from '@/lib/playlist-item-settings';
 import type { Media, PlaylistItem } from '@/lib/store';
 
 const image = { id: 'm1', name: 'photo.jpg', type: 'image', size: 10, duration: null, url: '', path: 'photo.jpg', createdAt: '' } as Media;
@@ -9,6 +10,17 @@ const item = (id: string, mediaId: string, duration: number, blockPlaylistId?: s
   ({ id, mediaId, duration, blockPlaylistId: blockPlaylistId ?? null });
 
 describe('preview sequence', () => {
+  it('previews only the same time-eligible entries as TV playback', () => {
+    const scheduled: PlaylistItem = { ...item('timed', 'm2', 60), schedule: { ...DEFAULT_ITEM_SCHEDULE, timezone: 'UTC', daily: { enabled: true, start: '08:00', end: '09:00' } } };
+    expect(buildPreviewSequence([item('always', 'm1', 10), scheduled], [image, video], Date.parse('2026-11-28T08:30:00Z')).map(e => e.item.id)).toEqual(['always', 'timed']);
+    expect(buildPreviewSequence([item('always', 'm1', 10), scheduled], [image, video], Date.parse('2026-11-28T09:00:00Z')).map(e => e.item.id)).toEqual(['always']);
+  });
+
+  it('retains scheduling and transitions when a playlist is copied as a locked block', () => {
+    const source: PlaylistItem = { ...item('source', 'm1', 60), schedule: DEFAULT_ITEM_SCHEDULE, transition: 'fade' };
+    expect(copyPlaylistBlock([source], 'playlist-source', () => 'copied')).toEqual([{ ...source, id: 'copied', blockPlaylistId: 'playlist-source' }]);
+    expect(source.id).toBe('source');
+  });
   it('uses a landscape viewport for 0° and 180° TV orientations', () => {
     expect(previewScreenDimensions(0)).toEqual({ width: 1920, height: 1080 });
     expect(previewScreenDimensions(180)).toEqual({ width: 1920, height: 1080 });

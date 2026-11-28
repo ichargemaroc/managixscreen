@@ -135,7 +135,7 @@ export async function fetchAll(queryClient: QueryClient, scope: StoreScope = 'me
     supabase.from("screens").select("*").order("created_at"),
     supabase.from("media").select("*").order("created_at", { ascending: false }),
     supabase.from("playlists").select("*").order("created_at"),
-    full ? supabase.from("playlist_items").select("*").order("position") : empty,
+    full ? supabase.from("playlist_items").select("*").order("position").order("id") : empty,
     full ? supabase.from("schedules").select("*").order("created_at") : empty,
     full ? supabase.from("screen_group_members").select("*") : empty,
     supabase.from("pairing_sessions").select("screen_id, device_id, status"),

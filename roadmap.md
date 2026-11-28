@@ -291,3 +291,10 @@
 
 ## Aperçu au format TV
 - [x] Encadrer l’aperçu comme une TV et respecter l’orientation enregistrée ; paysage et portrait vérifiés avec une image réelle, sur fenêtre 951 × 536 et téléphone, sans déformation ni erreur. Réglages restaurés et données temporaires supprimées ; sept tests réussis.
+
+## Cohérence du contenu de la fiche TV
+- [x] Comparer la colonne et l’aperçu dans le compte de Karim : Chocolatalancienne9:16.png dans les deux ; dernier signal de test 2 à 19:54 avec PDMkila9:16.png, TV hors ligne. Aucune donnée ni affectation modifiée.
+- [x] Aligner les horaires et les durées de l’aperçu avec la lecture : attendre le chargement, laisser les vidéos finir, pause réelle de la vidéo ; ordre position/id identique au manifeste.
+- [x] Conserver les réglages lors des futurs ajouts de blocs ; déplacement atomique dans la fiche TV et l’éditeur de playlists, fragments historiques affichés sans réécriture.
+- [x] Afficher distinctement le dernier contenu signalé par la TV ; vérification connectée ordinateur/téléphone, 428 tests réussis, compilation correcte. Audit dans .lovable/reviews/content-coherence.md.
+- [ ] Confirmer la réception sur la TV test 2 : nécessite sa reconnexion ; aucun accès au matériel disponible ici.

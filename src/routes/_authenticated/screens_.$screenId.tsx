@@ -18,7 +18,7 @@ import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
 import { Switch } from '@/components/ui/switch';
 import { MediaThumbnail } from '@/components/media-thumbnail';
 import { PlaylistItemMenu } from '@/components/playlist-item-menu';
-import { changePlaylistItem, duplicatePlaylistItem } from '@/lib/playlist-item-actions';
+import { changePlaylistItem, duplicatePlaylistItem, playlistItemRun } from '@/lib/playlist-item-actions';
 import { PlaylistItemSettingsDialog, type ItemSettingMode } from '@/components/playlist-item-settings-dialog';
 import { SLIDE_TRANSITION_LABELS } from '@/lib/slide-transition';
 import { ScreenPowerButtons, ScreenPowerSchedule } from '@/components/screen-power';
@@ -26,6 +26,7 @@ import { PlayerInfoSheet } from '@/components/player-info-sheet';
 import { PlaylistPreviewDialog } from '@/components/playlist-preview';
 import { MEDIA_DRAG_TYPE, PLAYLIST_DRAG_TYPE, readDraggedMedia, readDraggedPlaylist } from '@/lib/media-drag';
 import { canProgramMedia, playlistNameForScreen } from '@/lib/screen-playlist-editor';
+import { copyPlaylistBlock } from '@/lib/playlist-preview';
 
 export const Route = createFileRoute("/_authenticated/screens_/$screenId")({
   head: () => ({ meta: [
@@ -121,7 +122,7 @@ function Details({ screen }: { screen: Screen }) {
     const source = playlists.find((p) => p.id === sourceId);
     if (!source || busy) return;
     if (assignedPlaylist?.items.some((it) => it.blockPlaylistId === sourceId)) { toast.info("Cette playlist est déjà ajoutée"); return; }
-    const extra = source.items.map((it) => ({ id: crypto.randomUUID(), mediaId: it.mediaId, duration: it.duration, blockPlaylistId: sourceId }));
+    const extra = copyPlaylistBlock(source.items, sourceId, () => crypto.randomUUID());
     if (extra.length === 0) { toast.info("Cette playlist est vide"); return; }
     setBusy(true);
     try { const target = await openPlaylist(); await savePlaylistItems(target.id, [...target.items, ...extra]); refresh(); toast.success(`Playlist « ${source.name} » ajoutée`); }
@@ -143,6 +144,10 @@ function Details({ screen }: { screen: Screen }) {
     finally { setBusy(false); }
   };
   const assignedGroup = groups.find((g) => g.id === screen.groupId);
+  const report = screen.playbackStatus as { playlist_id?: string | null; media_id?: string | null } | null;
+  const reportedPlaylist = playlists.find(p => p.id === report?.playlist_id);
+  const reportedMedia = media.find(m => m.id === report?.media_id);
+  const reportDiffers = Boolean(report?.playlist_id && (report.playlist_id !== assignedPlaylist?.id || report.media_id && !assignedPlaylist?.items.some(item => item.mediaId === report.media_id)));
   const dirty = name !== screen.name || location !== screen.location || code !== screen.pairingCode || groupId !== (screen.groupId ?? "none") || playlistId !== (screen.playlistId ?? "none") || rotation !== (screen.displayRotation ?? 0) || sound !== (screen.soundEnabled ?? true);
   const reset = () => { setName(screen.name); setLocation(screen.location); setCode(screen.pairingCode); setGroupId(screen.groupId ?? "none"); setPlaylistId(screen.playlistId ?? "none"); setRotation(screen.displayRotation ?? 0); setSound(screen.soundEnabled ?? true); };
   return <div className="mx-auto max-w-7xl min-w-0">
@@ -167,6 +172,7 @@ function Details({ screen }: { screen: Screen }) {
         <TabsTrigger value="access"><ShieldOff className="mr-2 size-4" />Accès</TabsTrigger>
       </TabsList></div>
       <TabsContent value="content" className="py-6">
+        {reportDiffers && <div role="status" className="mb-4 border-l-2 border-primary bg-accent px-4 py-3 text-sm text-accent-foreground"><p>Dernier contenu signalé par la TV : {reportedPlaylist?.name ?? 'Playlist indisponible'} · {reportedMedia?.name ?? 'Média indisponible'}.</p><p className="mt-1">{screen.status !== 'online' ? 'TV hors ligne : les nouveaux médias seront reçus à sa reconnexion.' : 'La TV signale un contenu différent de la playlist par défaut (programmation, autre mode de diffusion ou synchronisation en cours).'}</p></div>}
         <div className="grid gap-x-8 gap-y-0 md:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
           <section aria-label="Playlist par défaut" className="order-1 min-w-0 pb-5 md:order-none md:pt-11"><div className="flex min-w-0 items-center justify-between gap-3"><h2 className="min-w-0 truncate text-lg font-semibold">Playlist par défaut</h2>{assignedPlaylist?.items.length ? <Button variant="outline" size="sm" className="shrink-0" onClick={() => setPreviewOpen(true)}><Play className="size-4" />Prévisualiser</Button> : null}</div></section>
           <section aria-label="Ajouter des médias" className="order-4 min-w-0 pb-4 md:order-none lg:border-l lg:border-border lg:pl-8">
@@ -180,10 +186,11 @@ function Details({ screen }: { screen: Screen }) {
             if (item.blockPlaylistId) {
               if (index > 0 && assignedPlaylist.items[index - 1]?.blockPlaylistId === item.blockPlaylistId) return null;
               const blockId = item.blockPlaylistId;
-              const blockItems = assignedPlaylist.items.filter((it) => it.blockPlaylistId === blockId);
+              const run = playlistItemRun(assignedPlaylist.items, index);
+              const blockItems = assignedPlaylist.items.slice(run.start, run.end);
               const name = playlists.find((p) => p.id === blockId)?.name ?? "Playlist";
               const total = blockItems.reduce((a, it) => a + it.duration, 0);
-              return <li key={`block-${blockId}`} className="grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-3 py-3"><span className="w-6 text-center text-xs text-muted-foreground">{index + 1}</span><div className="flex min-w-0 items-center gap-3"><div className="flex h-10 w-16 shrink-0 items-center justify-center rounded border border-border bg-accent"><ListVideo className="size-5 text-primary" /></div><div className="min-w-0"><p className="truncate text-sm font-medium">{name}</p><p className="text-xs text-muted-foreground">Playlist · {blockItems.length} média(s) · non modifiable ici</p></div></div><div className="flex items-center gap-1"><span className="text-xs tabular-nums text-muted-foreground">{total} s</span><Button size="icon" variant="ghost" className="size-8 text-destructive" disabled={busy} aria-label={`Retirer la playlist ${name}`} title="Retirer ce bloc" onClick={() => void removeBlock(blockId)}><Minus className="size-4" /></Button></div></li>;
+              return <li key={`block-${item.id}`} className="grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-3 py-3"><span className="w-6 text-center text-xs text-muted-foreground">{index + 1}</span><div className="flex min-w-0 items-center gap-3"><div className="flex h-10 w-16 shrink-0 items-center justify-center rounded border border-border bg-accent"><ListVideo className="size-5 text-primary" /></div><div className="min-w-0"><p className="truncate text-sm font-medium">{name}</p><p className="text-xs text-muted-foreground">Playlist · {blockItems.length} média(s) · non modifiable ici</p></div></div><div className="flex items-center gap-1"><span className="text-xs tabular-nums text-muted-foreground">{total} s</span><Button size="icon" variant="ghost" className="size-8 text-destructive" disabled={busy} aria-label={`Retirer la playlist ${name}`} title="Retirer ce bloc" onClick={() => void removeBlock(blockId)}><Minus className="size-4" /></Button></div></li>;
             }
             const file = media.find((m) => m.id === item.mediaId);
             const Icon = file?.type === "video" ? Film : file?.type === "webpage" ? Globe : ImageIcon;

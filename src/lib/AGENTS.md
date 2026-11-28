@@ -9,3 +9,4 @@
 - Bandeau défilant par playlist : texte, continu ou 1 passage par cycle, temps de passage, affiché sur les TV.
 - External apps update only a playlist banner's text/enabled flag via /api/public/ticker with a per-playlist bearer key stored as a SHA-256 hash; owner-only RPCs rotate/revoke keys and persistent counters rate-limit calls.
 - Screen standby is a per-screen manual override plus weekly hours delivered in the content manifest and evaluated locally by the player (isStandby), so it works offline; standby unmounts media to a black screen while heartbeats/commands keep running, since apps cannot power the TV panel off.
+- Playlist reads use position/id order; copied blocks retain item rules and move as contiguous units so dashboard rows match playback order without rewriting historical splits.
