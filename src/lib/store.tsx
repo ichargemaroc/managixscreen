@@ -48,17 +48,12 @@ export type PlaylistItem = { id: string; mediaId: string; duration: number; sche
 export type Playlist = { id: string; name: string; description: string; items: PlaylistItem[]; createdAt: string; slideTransition?: SlideTransition; ticker?: Ticker; screenId?: string | null };
 /** Playlists owned by one TV are private to it: hidden from shared lists, deleted with the TV. */
 export const sharedPlaylists = <T extends { screenId?: string | null }>(list: T[]) => list.filter((p) => !p.screenId);
-export type Schedule = {
-  id: string; playlistId: string; targetType: "screen" | "group"; targetId: string;
-  startDate: string; endDate: string; startTime: string; endTime: string; days: number[];
-};
-
-type State = { groups: Group[]; screens: Screen[]; media: Media[]; playlists: Playlist[]; schedules: Schedule[]; commands: DeviceCommand[]; walls: VideoWall[]; wallEvents: { id: string; wall_id: string; action: string; effective_at: string; created_at: string }[] };
+type State = { groups: Group[]; screens: Screen[]; media: Media[]; playlists: Playlist[]; commands: DeviceCommand[]; walls: VideoWall[]; wallEvents: { id: string; wall_id: string; action: string; effective_at: string; created_at: string }[] };
 type Ctx = State & { loading: boolean; loadError: boolean; retry: () => void; refresh: () => void };
 
 const StoreCtx = createContext<Ctx | null>(null);
 
-const EMPTY: State = { groups: [], screens: [], media: [], playlists: [], schedules: [], commands: [], walls: [], wallEvents: [] };
+const EMPTY: State = { groups: [], screens: [], media: [], playlists: [], commands: [], walls: [], wallEvents: [] };
 
 // Cache private links only in the session QueryClient, below their one-hour expiry.
 // Transformations are encoded into signed tokens: rewriting an original URL does not resize it.
@@ -136,13 +131,12 @@ export function storeScope(pathname: string): StoreScope {
 export async function fetchAll(queryClient: QueryClient, scope: StoreScope = 'media'): Promise<State> {
   const full = scope !== 'dashboard';
   const empty = { data: [], error: null };
-  const [groups, screens, media, playlists, items, schedules, members, sessions, telemetry, commands, walls, wallMembers, wallEvents, entitlements] = await Promise.all([
+  const [groups, screens, media, playlists, items, members, sessions, telemetry, commands, walls, wallMembers, wallEvents, entitlements] = await Promise.all([
     full ? supabase.from("groups").select("*").order("created_at") : empty,
     supabase.from("screens").select("*").order("created_at"),
     supabase.from("media").select("*").order("created_at", { ascending: false }),
     supabase.from("playlists").select("*").order("created_at"),
     full ? supabase.from("playlist_items").select("*").order("position").order("id") : empty,
-    full ? supabase.from("schedules").select("*").order("created_at") : empty,
     full ? supabase.from("screen_group_members").select("*") : empty,
     supabase.from("pairing_sessions").select("screen_id, device_id, status"),
     supabase.from("device_telemetry").select("device_id,player_version,last_sync_at,device_info,playback_status"),
@@ -152,7 +146,7 @@ export async function fetchAll(queryClient: QueryClient, scope: StoreScope = 'me
     full ? supabase.from("video_wall_events").select("id,wall_id,action,effective_at,created_at").order("created_at", { ascending: false }).limit(100) : empty,
     full ? supabase.from('screen_entitlements').select('screen_id,active') : empty,
   ]);
-  for (const r of [groups, screens, media, playlists, items, schedules, members, sessions, telemetry, commands, walls, wallMembers, wallEvents, entitlements]) {
+  for (const r of [groups, screens, media, playlists, items, members, sessions, telemetry, commands, walls, wallMembers, wallEvents, entitlements]) {
     if (r.error) throw r.error;
   }
   const mediaUrls = scope === 'media' ? await loadMediaUrls(queryClient, media.data ?? []) : new Map<string, { url: string; thumbnailUrl: string }>();
@@ -190,10 +184,6 @@ export async function fetchAll(queryClient: QueryClient, scope: StoreScope = 'me
     commands: (commands.data ?? []).map((c) => ({ id: c.id, screenId: c.screen_id, command: c.command as DeviceCommand["command"], status: c.status, createdAt: c.created_at, deliveredAt: c.delivered_at, acknowledgedAt: c.acknowledged_at, expiresAt: c.expires_at, error: c.error_message, wallId: c.wall_id, testId: c.test_id, payload: c.payload })),
     media: mediaRows,
     playlists: (playlists.data ?? []).map((p) => ({ id: p.id, name: p.name, description: p.description, items: itemsByPlaylist.get(p.id) ?? [], createdAt: p.created_at, slideTransition: slideTransitionSchema.catch('default').parse(p.slide_transition), ticker: parseTicker(p.ticker), screenId: p.screen_id ?? null })),
-    schedules: (schedules.data ?? []).map((s) => ({
-      id: s.id, playlistId: s.playlist_id, targetType: s.target_type as "screen" | "group", targetId: s.target_id,
-      startDate: s.start_date, endDate: s.end_date, startTime: s.start_time.slice(0, 5), endTime: s.end_time.slice(0, 5), days: s.days,
-    })),
   };
 }
 
@@ -588,38 +578,6 @@ export async function replacePlaylistAssignments(playlistId: string, groupIds: s
 function readAssignmentResult(data: unknown): { count: number; screenIds: string[] } {
   if (!data || typeof data !== 'object' || !('count' in data) || typeof data.count !== 'number' || !('screen_ids' in data) || !Array.isArray(data.screen_ids) || !data.screen_ids.every(id => typeof id === 'string')) throw new Error('L’affectation n’a pas pu être confirmée.');
   return { count: data.count, screenIds: data.screen_ids as string[] };
-}
-
-export async function addSchedule(s: Omit<Schedule, "id">, id?: string) {
-  const row = {
-    user_id: await userId(), playlist_id: s.playlistId, target_type: s.targetType, target_id: s.targetId,
-    start_date: s.startDate, end_date: s.endDate, start_time: s.startTime, end_time: s.endTime, days: s.days,
-    start_datetime: new Date(`${s.startDate}T${s.startTime}`).toISOString(),
-    end_datetime: new Date(`${s.endDate}T${s.endTime}`).toISOString(),
-    timezone: Intl.DateTimeFormat().resolvedOptions().timeZone || "Africa/Casablanca",
-  };
-  const { error } = id ? await supabase.from("schedules").update(row).eq("id", id) : await supabase.from("schedules").insert(row);
-  if (error) throw error;
-  await refreshScheduleTargets(s.targetType, s.targetId);
-}
-
-async function refreshScheduleTargets(targetType: string, targetId: string) {
-  let ids = [targetId];
-  if (targetType === "group") {
-    const [{ data: a }, { data: b }] = await Promise.all([
-      supabase.from("screen_group_members").select("screen_id").eq("group_id", targetId),
-      supabase.from("screens").select("id").eq("group_id", targetId),
-    ]);
-    ids = [...new Set([...(a ?? []).map((r) => r.screen_id), ...(b ?? []).map((r) => r.id)])];
-  }
-  for (const screenId of ids) void enqueueCommand({ data: { screenId, command: "refresh_content" } }).catch(() => {});
-}
-
-export async function deleteSchedule(id: string) {
-  const { data: old } = await supabase.from("schedules").select("target_type,target_id").eq("id", id).maybeSingle();
-  const { error } = await supabase.from("schedules").delete().eq("id", id);
-  if (error) throw error;
-  if (old) await refreshScheduleTargets(old.target_type, old.target_id);
 }
 
 // ===== Utilitaires =====

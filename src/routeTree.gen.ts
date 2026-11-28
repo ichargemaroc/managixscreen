@@ -23,7 +23,6 @@ import { Route as AuthenticatedIntegrationsRouteImport } from './routes/_authent
 import { Route as AuthenticatedMediaRouteImport } from './routes/_authenticated/media'
 import { Route as AuthenticatedMultiZonesRouteImport } from './routes/_authenticated/multi-zones'
 import { Route as AuthenticatedPlaylistsRouteImport } from './routes/_authenticated/playlists'
-import { Route as AuthenticatedScheduleRouteImport } from './routes/_authenticated/schedule'
 import { Route as AuthenticatedScreensRouteImport } from './routes/_authenticated/screens'
 import { Route as AuthenticatedSettingsRouteImport } from './routes/_authenticated/settings'
 import { Route as AuthenticatedSubscriptionRouteImport } from './routes/_authenticated/subscription'
@@ -111,11 +110,6 @@ const AuthenticatedMultiZonesRoute = AuthenticatedMultiZonesRouteImport.update({
 const AuthenticatedPlaylistsRoute = AuthenticatedPlaylistsRouteImport.update({
   id: '/playlists',
   path: '/playlists',
-  getParentRoute: () => AuthenticatedRouteRoute,
-} as any)
-const AuthenticatedScheduleRoute = AuthenticatedScheduleRouteImport.update({
-  id: '/schedule',
-  path: '/schedule',
   getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
 const AuthenticatedScreensRoute = AuthenticatedScreensRouteImport.update({
@@ -224,7 +218,6 @@ export interface FileRoutesByFullPath {
   '/media': typeof AuthenticatedMediaRoute
   '/multi-zones': typeof AuthenticatedMultiZonesRoute
   '/playlists': typeof AuthenticatedPlaylistsRoute
-  '/schedule': typeof AuthenticatedScheduleRoute
   '/screens': typeof AuthenticatedScreensRoute
   '/settings': typeof AuthenticatedSettingsRoute
   '/subscription': typeof AuthenticatedSubscriptionRoute
@@ -256,7 +249,6 @@ export interface FileRoutesByTo {
   '/media': typeof AuthenticatedMediaRoute
   '/multi-zones': typeof AuthenticatedMultiZonesRoute
   '/playlists': typeof AuthenticatedPlaylistsRoute
-  '/schedule': typeof AuthenticatedScheduleRoute
   '/screens': typeof AuthenticatedScreensRoute
   '/settings': typeof AuthenticatedSettingsRoute
   '/subscription': typeof AuthenticatedSubscriptionRoute
@@ -291,7 +283,6 @@ export interface FileRoutesById {
   '/_authenticated/media': typeof AuthenticatedMediaRoute
   '/_authenticated/multi-zones': typeof AuthenticatedMultiZonesRoute
   '/_authenticated/playlists': typeof AuthenticatedPlaylistsRoute
-  '/_authenticated/schedule': typeof AuthenticatedScheduleRoute
   '/_authenticated/screens': typeof AuthenticatedScreensRoute
   '/_authenticated/settings': typeof AuthenticatedSettingsRoute
   '/_authenticated/subscription': typeof AuthenticatedSubscriptionRoute
@@ -327,7 +318,6 @@ export interface FileRouteTypes {
     | '/media'
     | '/multi-zones'
     | '/playlists'
-    | '/schedule'
     | '/screens'
     | '/settings'
     | '/subscription'
@@ -359,7 +349,6 @@ export interface FileRouteTypes {
     | '/media'
     | '/multi-zones'
     | '/playlists'
-    | '/schedule'
     | '/screens'
     | '/settings'
     | '/subscription'
@@ -393,7 +382,6 @@ export interface FileRouteTypes {
     | '/_authenticated/media'
     | '/_authenticated/multi-zones'
     | '/_authenticated/playlists'
-    | '/_authenticated/schedule'
     | '/_authenticated/screens'
     | '/_authenticated/settings'
     | '/_authenticated/subscription'
@@ -533,13 +521,6 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedPlaylistsRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
-    '/_authenticated/schedule': {
-      id: '/_authenticated/schedule'
-      path: '/schedule'
-      fullPath: '/schedule'
-      preLoaderRoute: typeof AuthenticatedScheduleRouteImport
-      parentRoute: typeof AuthenticatedRouteRoute
-    }
     '/_authenticated/screens': {
       id: '/_authenticated/screens'
       path: '/screens'
@@ -669,7 +650,6 @@ interface AuthenticatedRouteRouteChildren {
   AuthenticatedMediaRoute: typeof AuthenticatedMediaRoute
   AuthenticatedMultiZonesRoute: typeof AuthenticatedMultiZonesRoute
   AuthenticatedPlaylistsRoute: typeof AuthenticatedPlaylistsRoute
-  AuthenticatedScheduleRoute: typeof AuthenticatedScheduleRoute
   AuthenticatedScreensRoute: typeof AuthenticatedScreensRoute
   AuthenticatedSettingsRoute: typeof AuthenticatedSettingsRoute
   AuthenticatedSubscriptionRoute: typeof AuthenticatedSubscriptionRoute
@@ -687,7 +667,6 @@ const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedMediaRoute: AuthenticatedMediaRoute,
   AuthenticatedMultiZonesRoute: AuthenticatedMultiZonesRoute,
   AuthenticatedPlaylistsRoute: AuthenticatedPlaylistsRoute,
-  AuthenticatedScheduleRoute: AuthenticatedScheduleRoute,
   AuthenticatedScreensRoute: AuthenticatedScreensRoute,
   AuthenticatedSettingsRoute: AuthenticatedSettingsRoute,
   AuthenticatedSubscriptionRoute: AuthenticatedSubscriptionRoute,

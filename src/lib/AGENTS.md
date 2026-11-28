@@ -5,7 +5,7 @@
 - Content teams use separate owner/member rows, expiring hashed invitations and pending proposals; only the owner can approve live playlist changes, and cross-owner media are copied to owner-scoped storage after authorization.
 - Published Canva links and public Instagram embeds do not imply account connections; weather fetches use fixed MET Norway endpoints, bounded coordinates, attribution and fail-closed persistent abuse counters.- Background music is configured per playlist and follows the screen's playlist; screens only toggle playlist music on or off (sound_enabled); legacy screen tracks are no longer delivered.
 
-- Scheduled playlists override default screen/group playlists in device_content (screen beats group, schedule timezone); fingerprints switch TVs at slot boundaries.
+- Scheduled playlists override default screen/group playlists in device_content (screen beats group, schedule timezone); fingerprints switch TVs at slot boundaries. The dashboard has no scheduling page: the schedules table holds legacy data only, and viewing windows are set per media item in the playlist editor.
 - Bandeau défilant par playlist : texte, continu ou 1 passage par cycle, temps de passage, affiché sur les TV.
 - External apps update only a playlist banner's text/enabled flag via /api/public/ticker with a per-playlist bearer key stored as a SHA-256 hash; owner-only RPCs rotate/revoke keys and persistent counters rate-limit calls.
 - Screen standby is a per-screen manual override plus weekly hours delivered in the content manifest and evaluated locally by the player (isStandby), so it works offline; standby unmounts media to a black screen while heartbeats/commands keep running, since apps cannot power the TV panel off.

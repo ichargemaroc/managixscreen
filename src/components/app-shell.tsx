@@ -1,6 +1,6 @@
 import { Link, useRouterState } from "@tanstack/react-router";
 import { useEffect, useState, type ReactNode } from "react";
-import { LayoutDashboard, Monitor, Image, ListVideo, CalendarClock, Settings, Grid2X2, CreditCard, Shield, Columns2,Plug,Users,ChevronDown,FolderTree,Plus, type LucideIcon } from "lucide-react";
+import { LayoutDashboard, Monitor, Image, ListVideo, Settings, Grid2X2, CreditCard, Shield, Columns2,Plug,Users,ChevronDown,FolderTree,Plus, type LucideIcon } from "lucide-react";
 import { usePlatformAdmin, useStore } from '@/lib/store';
 import markAsset from "@/assets/screenflow-mark.webp.asset.json";
 import { ThemeToggle } from '@/components/theme-toggle';
@@ -22,7 +22,6 @@ const nav: readonly NavEntry[] = [
     { title: "Groupes", url: "/groups" },
   ] },
   { title: "Playlists", url: "/playlists", icon: ListVideo },
-  { title: "Programmation", url: "/schedule", icon: CalendarClock },
   { title: 'Multi-zones',url:'/multi-zones',icon:Columns2 },
   { title: "Murs d’images", url: "/video-walls", icon: Grid2X2 },
   { title:'Intégrations',url:'/integrations',icon:Plug },
