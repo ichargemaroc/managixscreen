@@ -644,6 +644,7 @@ export type Database = {
       }
       playlist_items: {
         Row: {
+          block_playlist_id: string | null
           created_at: string
           duration: number
           id: string
@@ -654,6 +655,7 @@ export type Database = {
           slide_transition: string | null
         }
         Insert: {
+          block_playlist_id?: string | null
           created_at?: string
           duration?: number
           id?: string
@@ -664,6 +666,7 @@ export type Database = {
           slide_transition?: string | null
         }
         Update: {
+          block_playlist_id?: string | null
           created_at?: string
           duration?: number
           id?: string
@@ -674,6 +677,13 @@ export type Database = {
           slide_transition?: string | null
         }
         Relationships: [
+          {
+            foreignKeyName: "playlist_items_block_playlist_id_fkey"
+            columns: ["block_playlist_id"]
+            isOneToOne: false
+            referencedRelation: "playlists"
+            referencedColumns: ["id"]
+          },
           {
             foreignKeyName: "playlist_items_media_id_fkey"
             columns: ["media_id"]

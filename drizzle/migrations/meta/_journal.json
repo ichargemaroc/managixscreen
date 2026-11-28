@@ -309,6 +309,13 @@
       "when": 1795888719387,
       "tag": "0043_media_folders",
       "breakpoints": true
+    },
+    {
+      "idx": 44,
+      "version": "7",
+      "when": 1795894166850,
+      "tag": "0044_playlist_item_blocks",
+      "breakpoints": true
     }
   ]
 }
