@@ -1118,6 +1118,8 @@ export type Database = {
           last_seen: string | null
           location: string
           name: string
+          overlay_media_id: string | null
+          overlay_settings: Json | null
           pairing_code: string
           playlist_id: string | null
           power_override: string | null
@@ -1137,6 +1139,8 @@ export type Database = {
           last_seen?: string | null
           location?: string
           name: string
+          overlay_media_id?: string | null
+          overlay_settings?: Json | null
           pairing_code: string
           playlist_id?: string | null
           power_override?: string | null
@@ -1156,6 +1160,8 @@ export type Database = {
           last_seen?: string | null
           location?: string
           name?: string
+          overlay_media_id?: string | null
+          overlay_settings?: Json | null
           pairing_code?: string
           playlist_id?: string | null
           power_override?: string | null
@@ -1178,6 +1184,13 @@ export type Database = {
             columns: ["group_id"]
             isOneToOne: false
             referencedRelation: "screen_groups"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "screens_overlay_media_id_fkey"
+            columns: ["overlay_media_id"]
+            isOneToOne: false
+            referencedRelation: "media"
             referencedColumns: ["id"]
           },
           {

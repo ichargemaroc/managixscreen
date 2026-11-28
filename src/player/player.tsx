@@ -24,6 +24,7 @@ import { BackgroundMusic } from './background-music';
 import { isStandby, powerSchema } from '@/lib/screen-power';
 import { readDeviceStorage } from './device-storage';
 import { itemIsActive } from '@/lib/playlist-item-settings';
+import { PlayerImageOverlay } from './image-overlay';
 
 const WEBPAGE_FAILURE_DISPLAY_MS = 5000;
 
@@ -346,6 +347,7 @@ export function TVPlayer() {
       <footer className="tv-footer"><span className="text-base">{online ? <Wifi /> : <WifiOff />}{online ? "Réseau disponible" : "Hors connexion"}</span><span className="text-base">{nativePlayer ? "LECTEUR ANDROID TV" : "LECTEUR WEB"} · {playerVersion}{playerBuild ? ` · ${playerBuild}` : ""}</span><Button className="min-h-12 min-w-12" variant="ghost" size="icon" aria-label="Plein écran" onClick={() => void enterPlayerMode()}><Maximize /></Button></footer>
     </div>}
     {phase === 'playing' && !content?.wall && tickerVisible(playlistTicker) && <PlayerTicker ticker={playlistTicker} cycle={cycle} />}
+    {phase === 'playing' && content && !positionTest && <PlayerImageOverlay content={content} native={nativePlayer} />}
     </div>
     {phase === "playing" && (source || content?.layout) && controls && <div className="tv-controls"><span>{online ? <Wifi /> : <WifiOff />}{content?.layout?.name ?? content?.playlist?.name}{!content?.layout && ` · ${index + 1}/${items.length}`}{progress && ` · ${progress}`}</span><div><Button disabled={Boolean(content?.wall)} variant="ghost" size="icon" aria-label={paused || playbackBlocked ? "Lecture" : "Pause"} onClick={togglePlayback}>{paused || playbackBlocked ? <Play /> : <Pause />}</Button><Button disabled={Boolean(content?.wall || content?.layout)} variant="ghost" size="icon" aria-label="Média suivant" onClick={() => setIndex((value) => nextItem(value, items.length))}><ChevronRight /></Button><Button variant="ghost" size="icon" aria-label="Synchroniser" disabled={busy.current || !identity || !online} onClick={() => { if (identity && !busy.current) { busy.current = true; void sync(identity).catch(() => setError("Synchronisation indisponible.")).finally(() => { busy.current = false; }); } }}><RefreshCw /></Button><Button variant="ghost" size="icon" aria-label="Plein écran" onClick={() => void enterPlayerMode()}><Maximize /></Button></div>{error && <p role="alert">{error}</p>}</div>}
     {phase === "playing" && (source || content?.layout) && !controls && <Button className="tv-menu" variant="ghost" size="icon" aria-label="Commandes de lecture" onClick={() => setControls(true)}><Settings2 /></Button>}

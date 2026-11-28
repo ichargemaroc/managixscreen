@@ -16,6 +16,28 @@ function request(token?: string, fields = {}) {
 }
 
 describe("Device API isolation", () => {
+  it('signs only the token-authorized fixed image and fingerprints its position', async () => {
+    vi.stubEnv('VITE_SUPABASE_URL', 'https://storage.example.test');
+    mocks.from.mockReturnValue(row({ device_id: deviceId }));
+    let x = 4;
+    mocks.rpc.mockImplementation(async (name: string) => {
+      if (name === 'consume_device_limit') return { data: true };
+      if (name === 'device_content') return { data: { screen_id: deviceId, assignment_updated_at: 'now', playlist: null, image_overlay: { settings: { enabled: true, x, y: 4, width: 20, height: 20, opacity: 100 }, media: { id: deviceId, name: 'Logo', type: 'image', size: 4, duration: null, path: 'owner/logo.png' } } } };
+      return { data: null };
+    });
+    const sign = vi.fn().mockResolvedValue({ data: { signedUrl: 'https://internal.test/logo.png' } });
+    mocks.storage.from.mockReturnValue({ createSignedUrl: sign });
+    const first = await (await handleDeviceRequest(request('a'.repeat(64)), 'content')).json();
+    expect(first.image_overlay.media.path).toBeUndefined();
+    expect(first.image_overlay.media.download_url).toBe('https://storage.example.test/logo.png');
+    expect(sign).toHaveBeenCalledWith('owner/logo.png', 3600);
+    const same = await (await handleDeviceRequest(request('a'.repeat(64), { known: first.fingerprint }), 'content')).json();
+    expect(same.unchanged).toBe(true); expect(sign).toHaveBeenCalledTimes(1);
+    x = 70;
+    const changed = await (await handleDeviceRequest(request('a'.repeat(64), { known: first.fingerprint }), 'content')).json();
+    expect(changed.image_overlay.settings.x).toBe(70); expect(changed.fingerprint).not.toBe(first.fingerprint);
+    vi.unstubAllEnvs();
+  });
   beforeEach(() => { vi.resetAllMocks(); mocks.layout.mockResolvedValue({data:null});mocks.entitlement.mockResolvedValue({ data: { version: 1, active: true, revision: 1 } }); });
   it('signs only the paired screen music and fingerprints music settings before signing', async () => {
     vi.stubEnv('VITE_SUPABASE_URL', 'https://storage.example.test');

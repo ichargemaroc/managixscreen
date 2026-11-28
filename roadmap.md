@@ -307,3 +307,9 @@
 - [x] Conserver les réglages lors des futurs ajouts de blocs ; déplacement atomique dans la fiche TV et l’éditeur de playlists, fragments historiques affichés sans réécriture.
 - [x] Afficher distinctement le dernier contenu signalé par la TV ; vérification connectée ordinateur/téléphone, 428 tests réussis, compilation correcte. Audit dans .lovable/reviews/content-coherence.md.
 - [ ] Confirmer la réception sur la TV test 2 : nécessite sa reconnexion ; aucun accès au matériel disponible ici.
+
+## Image fixe par TV
+- [x] Enregistrer une image indépendante de la playlist avec activation, position, dimensions et opacité.
+- [x] Partager le placement entre aperçu, lecteur web et couche Android au-dessus des pages web ; conserver l’image hors connexion.
+- [x] Vérifier les réglages après enregistrement et rechargement, l’aperçu et le lecteur web, la lecture hors connexion et l’absence de débordement mobile ; données temporaires supprimées.
+- [ ] Confirmer l’affichage sur Android : nécessite un nouvel APK et une TV physique.

@@ -27,6 +27,7 @@ import { PlaylistPreviewDialog } from '@/components/playlist-preview';
 import { MEDIA_DRAG_TYPE, PLAYLIST_DRAG_TYPE, readDraggedMedia, readDraggedPlaylist } from '@/lib/media-drag';
 import { canProgramMedia, playlistNameForScreen } from '@/lib/screen-playlist-editor';
 import { copyPlaylistBlock } from '@/lib/playlist-preview';
+import { ScreenOverlayPanel } from '@/components/screen-overlay-panel';
 
 export const Route = createFileRoute("/_authenticated/screens_/$screenId")({
   head: () => ({ meta: [
@@ -79,6 +80,7 @@ function Details({ screen }: { screen: Screen }) {
     finally { setBusy(false); }
   };
   const assignedPlaylist = playlists.find((p) => p.id === screen.playlistId);
+  const overlayMedia = media.find(m => m.id === screen.overlayMediaId && m.type === 'image');
   const [itemAction, setItemAction] = useState<{ itemId: string; action: 'up' | 'down' | 'remove' | 'duplicate' } | null>(null);
   const [itemSetting, setItemSetting] = useState<{ itemId: string; mode: ItemSettingMode } | null>(null);
   const settingItem = assignedPlaylist?.items.find(item => item.id === itemSetting?.itemId);
@@ -204,6 +206,7 @@ function Details({ screen }: { screen: Screen }) {
         </div>
       </TabsContent>
       <TabsContent value="settings" className="py-6">
+      <ScreenOverlayPanel key={`${screen.overlayMediaId}:${JSON.stringify(screen.overlaySettings)}`} screen={screen} media={media} onChange={refresh} />
       <div className="mb-6"><ScreenPowerSchedule key={JSON.stringify(screen.powerSchedule)} screen={screen} onChange={refresh} /></div>
     <form className="space-y-6" onSubmit={async (event) => { event.preventDefault(); setBusy(true); try { await updateScreen(screen.id, { name: name.trim(), location: location.trim(), groupId: groupId === "none" ? null : groupId, playlistId: playlistId === "none" ? null : playlistId, displayRotation: rotation, soundEnabled: sound, ...(code !== screen.pairingCode ? { pairingCode: code } : {}) }); refresh(); toast.success("Écran enregistré"); } catch (err) { toast.error(err instanceof Error && err.message ? err.message : "L’enregistrement a échoué"); } finally { setBusy(false); } }}>
       <div className="grid gap-8 lg:grid-cols-2"><section className="min-w-0 space-y-4"><h2 className="text-lg font-semibold">Identité et emplacement</h2>
@@ -245,7 +248,7 @@ function Details({ screen }: { screen: Screen }) {
       </TabsContent>
     </Tabs>
     {itemSetting && settingItem && assignedPlaylist && <PlaylistItemSettingsDialog key={`${settingItem.id}:${itemSetting.mode}`} mode={itemSetting.mode} block={Boolean(settingItem.blockPlaylistId)} name={settingItem.blockPlaylistId ? playlists.find(p => p.id === settingItem.blockPlaylistId)?.name ?? 'Playlist' : media.find(file => file.id === settingItem.mediaId)?.name ?? 'Média'} playlistName={assignedPlaylist.name} initial={{ schedule: settingItem.schedule ?? null, transition: settingItem.transition ?? null }} onClose={() => setItemSetting(null)} onSave={async settings => { if (settingItem.blockPlaylistId) await savePlaylistBlockSettings(assignedPlaylist.id, assignedPlaylist.items, settingItem.id, settings, itemSetting.mode); else await savePlaylistItemSettings(assignedPlaylist.id, settingItem.id, settings); refresh(); }} />}
-    <PlaylistPreviewDialog open={previewOpen} onOpenChange={setPreviewOpen} name={assignedPlaylist?.name ?? "Playlist"} items={assignedPlaylist?.items ?? []} media={media} rotation={screen.displayRotation ?? 0} transition={assignedPlaylist?.slideTransition ?? 'default'} />
+    <PlaylistPreviewDialog open={previewOpen} onOpenChange={setPreviewOpen} name={assignedPlaylist?.name ?? "Playlist"} items={assignedPlaylist?.items ?? []} media={media} rotation={screen.displayRotation ?? 0} transition={assignedPlaylist?.slideTransition ?? 'default'} overlay={overlayMedia && screen.overlaySettings ? { media: overlayMedia, settings: screen.overlaySettings } : null} />
     <Dialog open={itemAction !== null} onOpenChange={(open) => { if (!open && !busy) setItemAction(null); }}><DialogContent>
       <DialogHeader><DialogTitle>{itemAction?.action === 'remove' ? 'Retirer cet élément de la playlist ?' : itemAction?.action === 'duplicate' ? 'Dupliquer cet élément ?' : 'Modifier l’ordre de la playlist ?'}</DialogTitle><DialogDescription>Cette modification s’applique à la playlist « {assignedPlaylist?.name} » et à toutes les TV qui la diffusent.{itemAction?.action === 'remove' && ' Le fichier reste dans la médiathèque.'}{itemAction?.action === 'duplicate' && ' La copie réutilise les mêmes médias et conserve des réglages indépendants.'}</DialogDescription></DialogHeader>
       <DialogFooter><Button variant="outline" disabled={busy} onClick={() => setItemAction(null)}>Annuler</Button><Button variant={itemAction?.action === 'remove' ? 'destructive' : 'default'} disabled={busy} onClick={() => void applyItemAction()}>{busy ? 'Enregistrement…' : 'Confirmer'}</Button></DialogFooter>

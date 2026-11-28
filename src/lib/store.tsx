@@ -25,6 +25,7 @@ import { getPublicPricing } from './public-pricing.functions';
 import { itemScheduleSchema, itemSettingsSchema, type ItemSchedule, type ItemSettings } from './playlist-item-settings';
 import { playlistItemRun } from './playlist-item-actions';
 import { applyPlaylistRunSettings } from './playlist-block-settings';
+import { overlaySettingsSchema, type OverlaySettings } from './screen-overlay';
 
 export const publicPricingOptions = queryOptions({ queryKey: ['public-pricing'], queryFn: () => getPublicPricing(), staleTime: 30_000 });
 
@@ -39,6 +40,7 @@ export type Screen = {
   playerVersion: string | null; lastSyncAt: string | null; deviceInfo: unknown; playbackStatus: unknown; enabled?: boolean;
   displayRotation?: DisplayRotation; soundEnabled?: boolean;
   powerOverride?: PowerOverride | null; powerSchedule?: PowerSchedule | null;
+  overlayMediaId?: string | null; overlaySettings?: OverlaySettings | null;
 };
 export type DeviceCommand = { id: string; screenId: string; command: z.infer<typeof deviceCommand>; status: string; createdAt: string; deliveredAt: string | null; acknowledgedAt: string | null; expiresAt: string; error: string | null; wallId: string | null; testId: string | null; payload: unknown };
 export type Media = { id: string; name: string; type: "image" | "video" | "webpage"; size: number; duration: number | null; url: string; thumbnailUrl?: string; path: string; createdAt: string; folderId?: string | null; refreshMinutes?: number; fullscreen?: boolean };
@@ -172,6 +174,7 @@ export async function fetchAll(queryClient: QueryClient, scope: StoreScope = 'me
     screens: (screens.data ?? []).map((s) => ({
       id: s.id, name: s.name, pairingCode: s.pairing_code, groupId: s.group_id,
       displayRotation: displayRotationSchema.parse(s.display_rotation ?? 0), soundEnabled: s.sound_enabled ?? true,
+      overlayMediaId: s.overlay_media_id, overlaySettings: overlaySettingsSchema.nullable().catch(null).parse(s.overlay_settings),
       powerOverride: powerOverrideSchema.nullable().catch(null).parse(s.power_override ?? null), powerSchedule: powerScheduleSchema.nullable().catch(null).parse(s.power_schedule ?? null),
       status: sessions.data?.some((p) => p.screen_id === s.id && p.status === "revoked") ? "offline" : screenStatus(s.status, s.last_seen), lastSeen: s.last_seen, playlistId: s.playlist_id, location: s.location,
       deviceId: sessions.data?.find((p) => p.screen_id === s.id)?.device_id ?? null,
@@ -267,6 +270,13 @@ export async function setScreenPower(id: string, patch: { override?: PowerOverri
   const { error } = await supabase.from("screens").update(row).eq("id", id);
   if (error) throw new Error("La mise en veille n’a pas pu être enregistrée.");
   void enqueueCommand({ data: { screenId: id, command: "refresh_content" } }).catch(() => {});
+}
+export async function saveScreenOverlay(screenId: string, mediaId: string | null, settings: OverlaySettings) {
+  const parsed = overlaySettingsSchema.parse(settings);
+  if (parsed.enabled && !mediaId) throw new Error('Choisissez une image.');
+  const { error } = await supabase.from('screens').update({ overlay_media_id: mediaId, overlay_settings: parsed }).eq('id', screenId);
+  if (error) throw new Error('L’image fixe n’a pas pu être enregistrée.');
+  void enqueueCommand({ data: { screenId, command: 'refresh_content' } }).catch(() => {});
 }
 export async function updateScreen(id: string, patch: { name?: string; groupId?: string | null; playlistId?: string | null; location?: string; displayRotation?: DisplayRotation; pairingCode?: string; soundEnabled?: boolean }) {
   const row: { name?: string; group_id?: string | null; playlist_id?: string | null; location?: string; display_rotation?: DisplayRotation; sound_enabled?: boolean } = {};

@@ -6,6 +6,27 @@ import { cachedMedia, cachedMusic, clearMediaCache, commandReceipt, downloadCont
 const item: Item = { id: "a67f4500-b2f4-4049-9a31-5433f14aad57", position: 0, display_duration: 17, media: { id: "a67f4500-b2f4-4049-9a31-5433f14aad57", name: "Image", type: "image", size: 4, duration: null, download_url: "https://example.test/image.png" } };
 const manifest: Content = { display_rotation: 0, slide_transition: "default", screen_id: item.id, assignment_updated_at: "2026-11-20T00:00:00Z", last_sync_at: "2026-11-20T00:00:00Z", playlist: { id: item.id, name: "TV", updated_at: "2026-11-20T00:00:00Z", items: [item] } };
 describe("TV player playback and offline cache", () => {
+  it('caches a fixed logo offline independently from slideshow order and renewed links', async () => {
+    const fetcher = vi.spyOn(globalThis, 'fetch').mockImplementation(async () => new Response('data'));
+    const logo = { ...item.media, id: 'b67f4500-b2f4-4049-9a31-5433f14aad57', download_url: 'https://example.test/logo.png' };
+    const content: Content = { ...manifest, image_overlay: { settings: { enabled: true, x: 4, y: 4, width: 20, height: 20, opacity: 100 }, media: logo } };
+    await downloadContent(content, () => {});
+    expect(fetcher).toHaveBeenCalledTimes(2);
+    fetcher.mockRejectedValue(new Error('Offline'));
+    const moved: Content = { ...content, image_overlay: { settings: { enabled: true, x: 76, y: 76, width: 20, height: 20, opacity: 70 }, media: { ...logo, download_url: 'https://example.test/renewed.png' } } };
+    await downloadContent(moved, () => {});
+    expect((await readContent())?.image_overlay?.settings.x).toBe(76);
+    expect(await cachedMedia(moved, { ...item, media: logo })).toBeDefined();
+    expect((await readContent())?.playlist?.items).toHaveLength(1);
+    expect(fetcher).toHaveBeenCalledTimes(2);
+  });
+  it('keeps the previous content when a new fixed image fails to download', async () => {
+    const fetcher = vi.spyOn(globalThis, 'fetch').mockResolvedValue(new Response('data'));
+    await downloadContent(manifest, () => {});
+    fetcher.mockRejectedValue(new Error('Offline'));
+    await expect(downloadContent({ ...manifest, image_overlay: { settings: { enabled: true, x: 4, y: 4, width: 20, height: 20, opacity: 100 }, media: { ...item.media, id: 'b67f4500-b2f4-4049-9a31-5433f14aad57' } } }, () => {})).rejects.toThrow('Offline');
+    expect(await readContent()).toEqual(manifest);
+  });
   it('downloads explicit duplicates only once while caching their independent settings', async () => {
     const fetcher = vi.spyOn(globalThis, 'fetch').mockImplementation(async () => new Response('data'));
     if (!manifest.playlist) throw new Error('Missing playlist fixture');
