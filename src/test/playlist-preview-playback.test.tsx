@@ -44,16 +44,14 @@ it('starts the full webpage duration only after the frame loads', async () => {
   expect(screen.getByRole('img', { name: 'Image' })).toBeVisible();
 });
 
-it('plays videos to their end and pauses the video when preview is paused', async () => {
+it('plays videos automatically to their end before advancing', async () => {
   const view = render(<PlaylistPreviewDialog open onOpenChange={() => {}} name="Test" items={[entry('1', 'video', 10), entry('2', 'image', 10)]} media={media} />);
   const video = view.baseElement.querySelector('video');
   if (!video) throw new Error('Missing video');
   fireEvent.loadedData(video);
   await act(async () => { await vi.advanceTimersByTimeAsync(20000); });
   expect(screen.queryByRole('img', { name: 'Image' })).toBeNull();
-  fireEvent.click(screen.getByRole('button', { name: 'Mettre en pause' }));
-  expect(video.pause).toHaveBeenCalled();
-  fireEvent.click(screen.getByRole('button', { name: 'Reprendre la lecture' }));
+  expect(video.play).toHaveBeenCalled();
   fireEvent.ended(video);
   expect(screen.getByRole('img', { name: 'Image' })).toBeVisible();
 });

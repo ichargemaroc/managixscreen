@@ -644,6 +644,7 @@ export type Database = {
       }
       playlist_items: {
         Row: {
+          block_instance_id: string | null
           block_playlist_id: string | null
           created_at: string
           duration: number
@@ -655,6 +656,7 @@ export type Database = {
           slide_transition: string | null
         }
         Insert: {
+          block_instance_id?: string | null
           block_playlist_id?: string | null
           created_at?: string
           duration?: number
@@ -666,6 +668,7 @@ export type Database = {
           slide_transition?: string | null
         }
         Update: {
+          block_instance_id?: string | null
           block_playlist_id?: string | null
           created_at?: string
           duration?: number

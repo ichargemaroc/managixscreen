@@ -1,5 +1,8 @@
 /** Contiguous block members form one visible row and must move together. */
-const blockId = (item: unknown) => typeof item === 'object' && item !== null && 'blockPlaylistId' in item && typeof item.blockPlaylistId === 'string' ? item.blockPlaylistId : null;
+const blockId = (item: unknown) => {
+  if (typeof item !== 'object' || item === null || !('blockPlaylistId' in item) || typeof item.blockPlaylistId !== 'string') return null;
+  return `${item.blockPlaylistId}:${'blockInstanceId' in item && typeof item.blockInstanceId === 'string' ? item.blockInstanceId : 'legacy'}`;
+};
 
 export function playlistItemRun<T>(items: readonly T[], index: number) {
   let start = index;
@@ -27,10 +30,19 @@ export function changePlaylistItem<T>(items: readonly T[], index: number, action
   return [...items.slice(0, run.start), ...items.slice(run.end, following.end), ...items.slice(run.start, run.end), ...items.slice(following.end)];
 }
 
-export function duplicatePlaylistItem<T extends { id: string }>(items: readonly T[], index: number, newId: string): T[] {
+export function duplicatePlaylistItem<T extends { id: string }>(items: readonly T[], index: number, newId: string | (() => string)): T[] {
   const item = items[index];
-  if (!item || items.some(entry => entry.id === newId)) return [...items];
-  return [...items.slice(0, index + 1), { ...item, id: newId }, ...items.slice(index + 1)];
+  if (!item) return [...items];
+  const run = playlistItemRun(items, index);
+  const entries = items.slice(run.start, run.end);
+  if (entries.length > 1 && typeof newId === 'string') return [...items];
+  const copies = entries.map(entry => ({ ...structuredClone(entry), id: typeof newId === 'function' ? newId() : newId }));
+  const ids = copies.map(entry => entry.id);
+  if (new Set(ids).size !== ids.length || ids.some(id => items.some(entry => entry.id === id))) return [...items];
+  const first = copies[0];
+  if (!first) return [...items];
+  const next = blockId(item) ? copies.map(entry => ({ ...entry, blockInstanceId: first.id })) : copies;
+  return [...items.slice(0, run.end), ...next, ...items.slice(run.end)];
 }
 
 /** Dragging across rows must never insert a medium inside a locked block. */

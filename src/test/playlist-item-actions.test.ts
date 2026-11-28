@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { changePlaylistItem, movePlaylistItem, playlistItemRun } from '@/lib/playlist-item-actions';
+import { changePlaylistItem, duplicatePlaylistItem, movePlaylistItem, playlistItemRun } from '@/lib/playlist-item-actions';
 
 describe('playlist item actions', () => {
   const items = [{ mediaId: 'photo-a', duration: 10 }, { mediaId: 'photo-b', duration: 20 }, { mediaId: 'photo-c', duration: 30 }];
@@ -34,5 +34,15 @@ describe('playlist item actions', () => {
     expect(movePlaylistItem(rows, 0, 1).map(i => i.id)).toEqual(['a', 'b', 'x', 'y']);
     expect(movePlaylistItem(rows, 3, 2).map(i => i.id)).toEqual(['x', 'y', 'a', 'b']);
     expect(movePlaylistItem(rows, 2, 0).map(i => i.id)).toEqual(['a', 'b', 'x', 'y']);
+  });
+  it('duplicates the whole locked playlist as a separate adjacent block', () => {
+    const rows = [{ id: 'a', blockPlaylistId: 'p1' }, { id: 'b', blockPlaylistId: 'p1' }, { id: 'c', blockPlaylistId: null }];
+    let id = 0;
+    const next = duplicatePlaylistItem(rows, 1, () => `copy-${++id}`);
+    expect(next.map(i => i.id)).toEqual(['a', 'b', 'copy-1', 'copy-2', 'c']);
+    expect(playlistItemRun(next, 0)).toEqual({ start: 0, end: 2 });
+    expect(playlistItemRun(next, 2)).toEqual({ start: 2, end: 4 });
+    expect(changePlaylistItem(next, 2, 'remove').map(i => i.id)).toEqual(['a', 'b', 'c']);
+    expect(changePlaylistItem(next, 2, 'up').map(i => i.id)).toEqual(['copy-1', 'copy-2', 'a', 'b', 'c']);
   });
 });

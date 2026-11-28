@@ -9,7 +9,7 @@ import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from "@/components/ui/dialog";
 import { StatusBadge } from "@/components/app-shell";
-import { useStore, updateScreen, deleteScreen, revokeDeviceAccess, sendDeviceCommand, setScreenEnabled, savePlaylistItems, savePlaylistItemSettings, createPlaylist, type Screen, type DeviceCommand, type PlaylistItem } from "@/lib/store";
+import { useStore, updateScreen, deleteScreen, revokeDeviceAccess, sendDeviceCommand, setScreenEnabled, savePlaylistItems, savePlaylistItemSettings, savePlaylistBlockSettings, createPlaylist, type Screen, type DeviceCommand, type PlaylistItem } from "@/lib/store";
 import { COMMAND_LABELS, COMMAND_STATUSES } from "@/lib/player-protocol";
 import { sendApkUpdate } from "@/lib/player.functions";
 import { DisplayRotationPicker } from '@/components/display-rotation-picker';
@@ -88,7 +88,7 @@ function Details({ screen }: { screen: Screen }) {
     if (index < 0) { setItemAction(null); return; }
     setBusy(true);
     try {
-      const next = itemAction.action === 'duplicate' ? duplicatePlaylistItem(assignedPlaylist.items, index, crypto.randomUUID()) : changePlaylistItem(assignedPlaylist.items, index, itemAction.action);
+      const next = itemAction.action === 'duplicate' ? duplicatePlaylistItem(assignedPlaylist.items, index, () => crypto.randomUUID()) : changePlaylistItem(assignedPlaylist.items, index, itemAction.action);
       await savePlaylistItems(assignedPlaylist.id, next);
       refresh(); setItemAction(null); toast.success('Playlist mise à jour');
     } catch { toast.error('La playlist n’a pas pu être enregistrée'); }
@@ -136,13 +136,6 @@ function Details({ screen }: { screen: Screen }) {
     catch { toast.error("La playlist n’a pas pu être créée"); }
     finally { setBusy(false); }
   };
-  const removeBlock = async (blockId: string) => {
-    if (!assignedPlaylist || busy) return;
-    setBusy(true);
-    try { await savePlaylistItems(assignedPlaylist.id, assignedPlaylist.items.filter((it) => it.blockPlaylistId !== blockId)); refresh(); toast.success("Bloc retiré"); }
-    catch { toast.error("La playlist n’a pas pu être enregistrée"); }
-    finally { setBusy(false); }
-  };
   const assignedGroup = groups.find((g) => g.id === screen.groupId);
   const report = screen.playbackStatus as { playlist_id?: string | null; media_id?: string | null } | null;
   const reportedPlaylist = playlists.find(p => p.id === report?.playlist_id);
@@ -184,13 +177,13 @@ function Details({ screen }: { screen: Screen }) {
           <div aria-label="Contenu de la playlist" className={`order-3 min-w-0 rounded-lg pb-5 transition-colors md:order-none ${mediaDropActive ? 'bg-accent/30 ring-2 ring-primary' : ''}`} onDragOver={(event) => { if (busy || (!event.dataTransfer.types.includes(MEDIA_DRAG_TYPE) && !event.dataTransfer.types.includes(PLAYLIST_DRAG_TYPE))) return; event.preventDefault(); event.dataTransfer.dropEffect = 'copy'; setMediaDropActive(true); }} onDragLeave={(event) => { if (!event.currentTarget.contains(event.relatedTarget as Node | null)) setMediaDropActive(false); }} onDrop={(event) => { if (!event.dataTransfer.types.includes(MEDIA_DRAG_TYPE) && !event.dataTransfer.types.includes(PLAYLIST_DRAG_TYPE)) return; event.preventDefault(); setMediaDropActive(false); const mediaId = readDraggedMedia(event.dataTransfer, media.map(m => m.id)); if (mediaId) { void addMedia(mediaId); return; } const sourceId = readDraggedPlaylist(event.dataTransfer, playlists.filter(p => p.id !== assignedPlaylist?.id && p.items.length > 0).map(p => p.id)); if (sourceId) void addPlaylist(sourceId); }}>
           {assignedPlaylist?.items.length ? <ol className="divide-y divide-border border-y border-border">{assignedPlaylist.items.map((item, index) => {
             if (item.blockPlaylistId) {
-              if (index > 0 && assignedPlaylist.items[index - 1]?.blockPlaylistId === item.blockPlaylistId) return null;
+              if (playlistItemRun(assignedPlaylist.items, index).start !== index) return null;
               const blockId = item.blockPlaylistId;
               const run = playlistItemRun(assignedPlaylist.items, index);
               const blockItems = assignedPlaylist.items.slice(run.start, run.end);
               const name = playlists.find((p) => p.id === blockId)?.name ?? "Playlist";
               const total = blockItems.reduce((a, it) => a + it.duration, 0);
-              return <li key={`block-${item.id}`} className="grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-3 py-3"><span className="w-6 text-center text-xs text-muted-foreground">{index + 1}</span><div className="flex min-w-0 items-center gap-3"><div className="flex h-10 w-16 shrink-0 items-center justify-center rounded border border-border bg-accent"><ListVideo className="size-5 text-primary" /></div><div className="min-w-0"><p className="truncate text-sm font-medium">{name}</p><p className="text-xs text-muted-foreground">Playlist · {blockItems.length} média(s) · non modifiable ici</p></div></div><div className="flex items-center gap-1"><span className="text-xs tabular-nums text-muted-foreground">{total} s</span><Button size="icon" variant="ghost" className="size-8 text-destructive" disabled={busy} aria-label={`Retirer la playlist ${name}`} title="Retirer ce bloc" onClick={() => void removeBlock(blockId)}><Minus className="size-4" /></Button></div></li>;
+              return <li key={`block-${item.id}`} className="grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-3 py-3"><span className="w-6 text-center text-xs text-muted-foreground">{index + 1}</span><div className="flex min-w-0 items-center gap-3"><div className="flex h-10 w-16 shrink-0 items-center justify-center rounded border border-border bg-accent"><ListVideo className="size-5 text-primary" /></div><div className="min-w-0"><p className="truncate text-sm font-medium">{name}</p><p className="text-xs text-muted-foreground">Playlist · {blockItems.length} média(s) · contenu verrouillé</p>{item.schedule?.daily.enabled && <p className="text-xs text-muted-foreground">{item.schedule.daily.start}–{item.schedule.daily.end} · {item.schedule.timezone}</p>}{item.schedule?.periodic.enabled && <p className="text-xs text-muted-foreground">{item.schedule.periodic.startDate} – {item.schedule.periodic.endDate}</p>}{item.transition && <p className="text-xs text-muted-foreground">{SLIDE_TRANSITION_LABELS[item.transition]}</p>}</div></div><div className="flex items-center gap-1"><span className="text-xs tabular-nums text-muted-foreground">{total} s</span><PlaylistItemMenu name={name} first={run.start === 0} last={run.end === assignedPlaylist.items.length} disabled={busy} onAction={(action) => { if (action === 'daily' || action === 'periodic' || action === 'transition') setItemSetting({ itemId: item.id, mode: action }); else setItemAction({ itemId: item.id, action }); }} /></div></li>;
             }
             const file = media.find((m) => m.id === item.mediaId);
             const Icon = file?.type === "video" ? Film : file?.type === "webpage" ? Globe : ImageIcon;
@@ -251,10 +244,10 @@ function Details({ screen }: { screen: Screen }) {
     </div></div>
       </TabsContent>
     </Tabs>
-    {itemSetting && settingItem && assignedPlaylist && <PlaylistItemSettingsDialog key={`${settingItem.id}:${itemSetting.mode}`} mode={itemSetting.mode} name={media.find(file => file.id === settingItem.mediaId)?.name ?? 'Média'} playlistName={assignedPlaylist.name} initial={{ schedule: settingItem.schedule ?? null, transition: settingItem.transition ?? null }} onClose={() => setItemSetting(null)} onSave={async settings => { await savePlaylistItemSettings(assignedPlaylist.id, settingItem.id, settings); refresh(); }} />}
+    {itemSetting && settingItem && assignedPlaylist && <PlaylistItemSettingsDialog key={`${settingItem.id}:${itemSetting.mode}`} mode={itemSetting.mode} block={Boolean(settingItem.blockPlaylistId)} name={settingItem.blockPlaylistId ? playlists.find(p => p.id === settingItem.blockPlaylistId)?.name ?? 'Playlist' : media.find(file => file.id === settingItem.mediaId)?.name ?? 'Média'} playlistName={assignedPlaylist.name} initial={{ schedule: settingItem.schedule ?? null, transition: settingItem.transition ?? null }} onClose={() => setItemSetting(null)} onSave={async settings => { if (settingItem.blockPlaylistId) await savePlaylistBlockSettings(assignedPlaylist.id, assignedPlaylist.items, settingItem.id, settings, itemSetting.mode); else await savePlaylistItemSettings(assignedPlaylist.id, settingItem.id, settings); refresh(); }} />}
     <PlaylistPreviewDialog open={previewOpen} onOpenChange={setPreviewOpen} name={assignedPlaylist?.name ?? "Playlist"} items={assignedPlaylist?.items ?? []} media={media} rotation={screen.displayRotation ?? 0} />
     <Dialog open={itemAction !== null} onOpenChange={(open) => { if (!open && !busy) setItemAction(null); }}><DialogContent>
-      <DialogHeader><DialogTitle>{itemAction?.action === 'remove' ? 'Retirer ce média de la playlist ?' : itemAction?.action === 'duplicate' ? 'Dupliquer cet élément ?' : 'Modifier l’ordre de la playlist ?'}</DialogTitle><DialogDescription>Cette modification s’applique à la playlist « {assignedPlaylist?.name} » et à toutes les TV qui la diffusent.{itemAction?.action === 'remove' && ' Le fichier reste dans la médiathèque.'}{itemAction?.action === 'duplicate' && ' La copie réutilise le même fichier et conserve des réglages indépendants.'}</DialogDescription></DialogHeader>
+      <DialogHeader><DialogTitle>{itemAction?.action === 'remove' ? 'Retirer cet élément de la playlist ?' : itemAction?.action === 'duplicate' ? 'Dupliquer cet élément ?' : 'Modifier l’ordre de la playlist ?'}</DialogTitle><DialogDescription>Cette modification s’applique à la playlist « {assignedPlaylist?.name} » et à toutes les TV qui la diffusent.{itemAction?.action === 'remove' && ' Le fichier reste dans la médiathèque.'}{itemAction?.action === 'duplicate' && ' La copie réutilise les mêmes médias et conserve des réglages indépendants.'}</DialogDescription></DialogHeader>
       <DialogFooter><Button variant="outline" disabled={busy} onClick={() => setItemAction(null)}>Annuler</Button><Button variant={itemAction?.action === 'remove' ? 'destructive' : 'default'} disabled={busy} onClick={() => void applyItemAction()}>{busy ? 'Enregistrement…' : 'Confirmer'}</Button></DialogFooter>
     </DialogContent></Dialog>
     <Dialog open={confirm !== null} onOpenChange={(open) => { if (!open && !busy) setConfirm(null); }}><DialogContent>

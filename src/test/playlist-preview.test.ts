@@ -18,7 +18,7 @@ describe('preview sequence', () => {
 
   it('retains scheduling and transitions when a playlist is copied as a locked block', () => {
     const source: PlaylistItem = { ...item('source', 'm1', 60), schedule: DEFAULT_ITEM_SCHEDULE, transition: 'fade' };
-    expect(copyPlaylistBlock([source], 'playlist-source', () => 'copied')).toEqual([{ ...source, id: 'copied', blockPlaylistId: 'playlist-source' }]);
+    expect(copyPlaylistBlock([source], 'playlist-source', () => 'copied')).toEqual([{ ...source, id: 'copied', blockPlaylistId: 'playlist-source', blockInstanceId: 'copied' }]);
     expect(source.id).toBe('source');
   });
   it('uses a landscape viewport for 0° and 180° TV orientations', () => {

@@ -316,6 +316,13 @@
       "when": 1795894166850,
       "tag": "0044_playlist_item_blocks",
       "breakpoints": true
+    },
+    {
+      "idx": 45,
+      "version": "7",
+      "when": 1795898000887,
+      "tag": "0045_playlist_block_instances",
+      "breakpoints": true
     }
   ]
 }

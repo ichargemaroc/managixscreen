@@ -1,3 +1,9 @@
+## Actions des blocs de playlists
+- [x] Ajouter programmation, transition d’entrée, déplacement, duplication et retrait aux blocs verrouillés ; sept actions vérifiées dans une session connectée, copies indépendantes relues après rechargement, source inchangée, données temporaires supprimées ; 432 tests réussis.
+
+## Prévisualisation épurée
+- [x] Ne garder que la TV dans la fenêtre de prévisualisation, sans titres, liste ni commandes visibles ; défilement automatique conservé, paysage/portrait et téléphone vérifiés, fermeture par Échap, réglages et données temporaires restaurés.
+
 ## Fiche TV — playlists et alignement
 - [x] Permettre le glisser-déposer d’une playlist complète depuis la colonne de droite, en conservant un bloc verrouillé ; ajout relu après rechargement puis bloc de test retiré.
 - [x] Aligner précisément les titres « Playlist par défaut » et « Ajouter des médias » ; positions verticales identiques à 951 px, sans débordement.

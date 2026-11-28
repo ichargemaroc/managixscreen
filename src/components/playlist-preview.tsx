@@ -1,12 +1,9 @@
 import { useEffect, useRef, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { ChevronLeft, ChevronRight, ListVideo, Pause, Play } from 'lucide-react';
-import { Button } from '@/components/ui/button';
-import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
-import { MediaThumbnail } from '@/components/media-thumbnail';
+import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog';
 import { WebpagePreview } from '@/components/webpage-preview';
 import { mediaPreviewOptions, type Media, type PlaylistItem } from '@/lib/store';
-import { buildPreviewSequence, nextPreviewIndex, previewTotalSeconds, previousPreviewIndex, previewScreenDimensions } from '@/lib/playlist-preview';
+import { buildPreviewSequence, nextPreviewIndex, previewScreenDimensions } from '@/lib/playlist-preview';
 import type { DisplayRotation } from '@/lib/display-rotation';
 
 /**
@@ -26,7 +23,6 @@ export function PlaylistPreviewDialog({ open, onOpenChange, name, items, media, 
   const dimensions = previewScreenDimensions(rotation);
   const portrait = dimensions.height > dimensions.width;
   const [index, setIndex] = useState(0);
-  const [playing, setPlaying] = useState(true);
   const safeIndex = entries.length ? Math.min(index, entries.length - 1) : 0;
   const current = entries[safeIndex];
   const currentKey = `${safeIndex}:${current?.item.id ?? ''}`;
@@ -34,73 +30,30 @@ export function PlaylistPreviewDialog({ open, onOpenChange, name, items, media, 
 
   useEffect(() => {
     if (!open) return;
-    setIndex(0); setPlaying(true); setReadyKey(null); setNow(Date.now());
+    setIndex(0); setReadyKey(null); setNow(Date.now());
     const tick = setInterval(() => setNow(Date.now()), 1000);
     return () => clearInterval(tick);
   }, [open]);
 
   useEffect(() => {
-    if (!open || !playing || !current || entries.length < 2 || readyKey !== currentKey || current.media?.type === 'video') return;
+    if (!open || !current || entries.length < 2 || readyKey !== currentKey || current.media?.type === 'video') return;
     const timer = setTimeout(() => setIndex(nextPreviewIndex(safeIndex, entries.length)), Math.max(1, current.item.duration) * 1000);
     return () => clearTimeout(timer);
-  }, [open, playing, safeIndex, entries.length, current?.item.duration, current?.media?.type, readyKey, currentKey]);
-
-  const total = previewTotalSeconds(entries);
+  }, [open, safeIndex, entries.length, current?.item.duration, current?.media?.type, readyKey, currentKey]);
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className={`max-h-[94dvh] overflow-y-auto ${portrait ? 'sm:max-w-lg' : 'sm:max-w-4xl'}`}>
-        <DialogHeader className="min-w-0 pr-6">
-          <DialogTitle className="break-words">{name} — Aperçu</DialogTitle>
-          <DialogDescription>Playlist par défaut · {portrait ? 'Portrait · 9:16' : 'Paysage · 16:9'} · {rotation}°</DialogDescription>
-        </DialogHeader>
-        {!entries.length ? (
-          <div className="flex flex-col items-center gap-3 border-y border-border py-12 text-muted-foreground">
-            <ListVideo className="size-9" strokeWidth={1.25} />
-            <p className="text-sm">{items.length ? 'Aucun média programmé pour cet horaire.' : 'Cette playlist est vide.'}</p>
+      <DialogContent className="playlist-preview-dialog max-w-none gap-0 border-0 bg-transparent p-0 shadow-none outline-none [&>button]:hidden">
+        <DialogTitle className="sr-only">{name} — Aperçu</DialogTitle>
+        <DialogDescription className="sr-only">Écran {portrait ? 'portrait' : 'paysage'}</DialogDescription>
+        <div className="playlist-preview-device" data-orientation={portrait ? 'portrait' : 'landscape'}>
+          <div key={`${safeIndex}-${current?.item.id ?? 'x'}`} className="playlist-preview-screen" role="region" aria-label={`Écran ${portrait ? 'portrait' : 'paysage'}`}>
+            {!entries.length ? <p role="status" className="flex h-full items-center justify-center p-6 text-center text-sm">{items.length ? 'Aucun média programmé pour cet horaire.' : 'Cette playlist est vide.'}</p> : current?.media ? (
+              <PreviewMedia media={current.media} playing loop={entries.length === 1} onReady={() => setReadyKey(currentKey)} onEnded={() => setIndex(nextPreviewIndex(safeIndex, entries.length))} />
+            ) : <p role="alert" className="flex h-full items-center justify-center p-6 text-center text-sm">Ce média n’est plus disponible dans la médiathèque.</p>}
           </div>
-        ) : (
-          <div className="min-w-0">
-            <div className="playlist-preview-device" data-orientation={portrait ? 'portrait' : 'landscape'}>
-            <div key={`${safeIndex}-${current?.item.id ?? 'x'}`} className="playlist-preview-screen" role="region" aria-label={`Écran ${portrait ? 'portrait' : 'paysage'}`}>
-              {current?.media ? <PreviewMedia media={current.media} playing={playing} loop={entries.length === 1} onReady={() => setReadyKey(currentKey)} onEnded={() => setIndex(nextPreviewIndex(safeIndex, entries.length))} /> : (
-                <p role="alert" className="flex h-full items-center justify-center p-6 text-center text-sm">Ce média n’est plus disponible dans la médiathèque.</p>
-              )}
-            </div>
-            <div aria-hidden="true" className="playlist-preview-bezel"><span className="size-1 rounded-full bg-success" /></div>
-            </div>
-            <p className="mt-3 break-words text-sm font-medium">{current?.media?.name ?? 'Média indisponible'}</p>
-            <div className="mt-3 flex flex-wrap items-center justify-between gap-3">
-              <div className="flex items-center gap-1">
-                <Button size="icon" variant="outline" className="size-9" aria-label="Média précédent" disabled={entries.length < 2} onClick={() => setIndex(previousPreviewIndex(safeIndex, entries.length))}><ChevronLeft className="size-4" /></Button>
-                <Button size="icon" variant="outline" className="size-9" aria-label={playing ? 'Mettre en pause' : 'Reprendre la lecture'} onClick={() => setPlaying((p) => !p)}>{playing ? <Pause className="size-4" /> : <Play className="size-4" />}</Button>
-                <Button size="icon" variant="outline" className="size-9" aria-label="Média suivant" disabled={entries.length < 2} onClick={() => setIndex(nextPreviewIndex(safeIndex, entries.length))}><ChevronRight className="size-4" /></Button>
-              </div>
-              <p className="text-sm tabular-nums text-muted-foreground">
-                {safeIndex + 1} / {entries.length} · {total} s
-              </p>
-            </div>
-            {entries.length > 1 && (
-              <ul aria-label="Médias de la playlist" className="mt-4 flex gap-2 overflow-x-auto border-t border-border pt-3">
-                {entries.map((entry, i) => (
-                  <li key={entry.item.id}>
-                    <Button
-                      variant="ghost"
-                      onClick={() => { setIndex(i); setPlaying(false); }}
-                      aria-label={`Aller au média ${i + 1}`}
-                      aria-current={i === safeIndex}
-                      className={`shrink-0 rounded border p-1 transition-colors ${i === safeIndex ? 'border-primary' : 'border-border hover:border-primary/50'}`}
-                    >
-                      <span className="block h-10 w-16 overflow-hidden rounded bg-muted">
-                        {entry.media ? <MediaThumbnail media={entry.media} /> : <ListVideo className="size-4 text-muted-foreground" />}
-                      </span>
-                    </Button>
-                  </li>
-                ))}
-              </ul>
-            )}
-          </div>
-        )}
+          <div aria-hidden="true" className="playlist-preview-bezel"><span className="size-1 rounded-full bg-success" /></div>
+        </div>
       </DialogContent>
     </Dialog>
   );
