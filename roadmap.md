@@ -1,3 +1,7 @@
+## Fiche TV — playlists et alignement
+- [x] Permettre le glisser-déposer d’une playlist complète depuis la colonne de droite, en conservant un bloc verrouillé ; ajout relu après rechargement puis bloc de test retiré.
+- [x] Aligner précisément les titres « Playlist par défaut » et « Ajouter des médias » ; positions verticales identiques à 951 px, sans débordement.
+
 ## Diffusion des pages web
 - [x] Corriger le décompte avant chargement et les URL conservées après modification ; tests des lecteurs normal et multi-zones, 50 tests réussis.
 - [x] Lecteur web réellement jumelé : carte Carrion ajoutée et affectée dans une playlist temporaire, chargement retardé, carte complète affichée puis passage au suivant ; données temporaires supprimées.
