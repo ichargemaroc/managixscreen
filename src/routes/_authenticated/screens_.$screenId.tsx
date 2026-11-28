@@ -9,7 +9,7 @@ import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from "@/components/ui/dialog";
 import { StatusBadge } from "@/components/app-shell";
-import { useStore, updateScreen, deleteScreen, revokeDeviceAccess, sendDeviceCommand, setScreenEnabled, savePlaylistItems, savePlaylistItemSettings, savePlaylistBlockSettings, createPlaylist, type Screen, type DeviceCommand, type PlaylistItem } from "@/lib/store";
+import { useStore, sharedPlaylists, updateScreen, deleteScreen, revokeDeviceAccess, sendDeviceCommand, setScreenEnabled, savePlaylistItems, savePlaylistItemSettings, savePlaylistBlockSettings, createPlaylist, type Screen, type DeviceCommand, type PlaylistItem } from "@/lib/store";
 import { COMMAND_LABELS, COMMAND_STATUSES } from "@/lib/player-protocol";
 import { sendApkUpdate } from "@/lib/player.functions";
 import { DisplayRotationPicker } from '@/components/display-rotation-picker';
@@ -100,14 +100,14 @@ function Details({ screen }: { screen: Screen }) {
   const [previewOpen, setPreviewOpen] = useState(false);
   const [mediaDropActive, setMediaDropActive] = useState(false);
   const [mediaKind, setMediaKind] = useState<"all" | "image" | "video" | "webpage" | "playlist">("all");
-  const shownPlaylists = (mediaKind === "all" || mediaKind === "playlist") ? playlists.filter((p) => p.id !== assignedPlaylist?.id && p.name.toLowerCase().includes(mediaQuery.trim().toLowerCase())) : [];
+  const shownPlaylists = (mediaKind === "all" || mediaKind === "playlist") ? sharedPlaylists(playlists).filter((p) => p.id !== assignedPlaylist?.id && p.name.toLowerCase().includes(mediaQuery.trim().toLowerCase())) : [];
   const shownMedia = mediaKind === "playlist" ? [] : media.filter((m) => (mediaKind === "all" || m.type === mediaKind) && m.name.toLowerCase().includes(mediaQuery.trim().toLowerCase()));
-  const nothingToAdd = !canProgramMedia({ hasPlaylist: Boolean(assignedPlaylist), libraryCount: media.length, otherPlaylistCount: playlists.filter((p) => p.id !== assignedPlaylist?.id && p.items.length > 0).length });
+  const nothingToAdd = !canProgramMedia({ hasPlaylist: Boolean(assignedPlaylist), libraryCount: media.length, otherPlaylistCount: sharedPlaylists(playlists).filter((p) => p.id !== assignedPlaylist?.id && p.items.length > 0).length });
   // The programming surface is shown as soon as the playlist is empty: the TV's own
   // playlist is created on the first add, so no "Programmer des médias" click is needed.
   const openPlaylist = async (): Promise<{ id: string; items: PlaylistItem[] }> => {
     if (assignedPlaylist) return { id: assignedPlaylist.id, items: assignedPlaylist.items };
-    const id = await createPlaylist(playlistNameForScreen(screen.name));
+    const id = await createPlaylist(playlistNameForScreen(screen.name), screen.id);
     await updateScreen(screen.id, { playlistId: id });
     setPlaylistId(id);
     return { id, items: [] };
@@ -134,7 +134,7 @@ function Details({ screen }: { screen: Screen }) {
   const createOwnPlaylist = async () => {
     if (busy) return;
     setBusy(true);
-    try { const id = await createPlaylist(playlistNameForScreen(screen.name)); await updateScreen(screen.id, { playlistId: id }); setPlaylistId(id); refresh(); toast.success("Playlist créée : ajoutez vos médias"); }
+    try { const id = await createPlaylist(playlistNameForScreen(screen.name), screen.id); await updateScreen(screen.id, { playlistId: id }); setPlaylistId(id); refresh(); toast.success("Playlist créée : ajoutez vos médias"); }
     catch { toast.error("La playlist n’a pas pu être créée"); }
     finally { setBusy(false); }
   };
@@ -176,7 +176,7 @@ function Details({ screen }: { screen: Screen }) {
           </section>
           <div aria-label="Aide de la playlist" className="order-2 min-w-0 pb-5 md:order-none"><p className="flex min-h-9 items-center justify-center rounded-md border border-border bg-secondary px-3 text-center text-sm text-secondary-foreground">Créez votre liste de lecture en glissant du contenu de la droite vers ici</p></div>
           <div className="order-5 min-w-0 pb-4 md:order-none lg:border-l lg:border-border lg:pl-8"><Input placeholder="Rechercher…" aria-label="Rechercher un média" value={mediaQuery} onChange={(e) => setMediaQuery(e.target.value)} /></div>
-          <div aria-label="Contenu de la playlist" className={`order-3 min-w-0 rounded-lg pb-5 transition-colors md:order-none ${mediaDropActive ? 'bg-accent/30 ring-2 ring-primary' : ''}`} onDragOver={(event) => { if (busy || (!event.dataTransfer.types.includes(MEDIA_DRAG_TYPE) && !event.dataTransfer.types.includes(PLAYLIST_DRAG_TYPE))) return; event.preventDefault(); event.dataTransfer.dropEffect = 'copy'; setMediaDropActive(true); }} onDragLeave={(event) => { if (!event.currentTarget.contains(event.relatedTarget as Node | null)) setMediaDropActive(false); }} onDrop={(event) => { if (!event.dataTransfer.types.includes(MEDIA_DRAG_TYPE) && !event.dataTransfer.types.includes(PLAYLIST_DRAG_TYPE)) return; event.preventDefault(); setMediaDropActive(false); const mediaId = readDraggedMedia(event.dataTransfer, media.map(m => m.id)); if (mediaId) { void addMedia(mediaId); return; } const sourceId = readDraggedPlaylist(event.dataTransfer, playlists.filter(p => p.id !== assignedPlaylist?.id && p.items.length > 0).map(p => p.id)); if (sourceId) void addPlaylist(sourceId); }}>
+          <div aria-label="Contenu de la playlist" className={`order-3 min-w-0 rounded-lg pb-5 transition-colors md:order-none ${mediaDropActive ? 'bg-accent/30 ring-2 ring-primary' : ''}`} onDragOver={(event) => { if (busy || (!event.dataTransfer.types.includes(MEDIA_DRAG_TYPE) && !event.dataTransfer.types.includes(PLAYLIST_DRAG_TYPE))) return; event.preventDefault(); event.dataTransfer.dropEffect = 'copy'; setMediaDropActive(true); }} onDragLeave={(event) => { if (!event.currentTarget.contains(event.relatedTarget as Node | null)) setMediaDropActive(false); }} onDrop={(event) => { if (!event.dataTransfer.types.includes(MEDIA_DRAG_TYPE) && !event.dataTransfer.types.includes(PLAYLIST_DRAG_TYPE)) return; event.preventDefault(); setMediaDropActive(false); const mediaId = readDraggedMedia(event.dataTransfer, media.map(m => m.id)); if (mediaId) { void addMedia(mediaId); return; } const sourceId = readDraggedPlaylist(event.dataTransfer, sharedPlaylists(playlists).filter(p => p.id !== assignedPlaylist?.id && p.items.length > 0).map(p => p.id)); if (sourceId) void addPlaylist(sourceId); }}>
           {assignedPlaylist?.items.length ? <ol className="divide-y divide-border border-y border-border">{assignedPlaylist.items.map((item, index) => {
             if (item.blockPlaylistId) {
               if (playlistItemRun(assignedPlaylist.items, index).start !== index) return null;
@@ -213,7 +213,7 @@ function Details({ screen }: { screen: Screen }) {
       <div className="space-y-2"><Label htmlFor="screen-location">Lieu</Label><Input id="screen-location" maxLength={240} value={location} onChange={(e) => setLocation(e.target.value)} /></div>
       </section><section className="min-w-0 space-y-4 lg:border-l lg:border-border lg:pl-8"><h2 className="text-lg font-semibold">Diffusion</h2>
       <div className="space-y-2"><Label htmlFor="screen-group">Groupe</Label><Select value={groupId} onValueChange={setGroupId}><SelectTrigger id="screen-group" className="w-full"><SelectValue /></SelectTrigger><SelectContent><SelectItem value="none">Aucun groupe</SelectItem>{groups.map((g) => <SelectItem key={g.id} value={g.id}>{g.name}</SelectItem>)}</SelectContent></Select><p className="text-xs text-muted-foreground">La playlist du groupe est appliquée automatiquement à la TV.</p></div>
-      <div className="space-y-2"><Label htmlFor="screen-playlist">Playlist affectée</Label><Select value={playlistId} onValueChange={setPlaylistId}><SelectTrigger id="screen-playlist" className="w-full"><SelectValue /></SelectTrigger><SelectContent><SelectItem value="none">Aucune</SelectItem>{playlists.map((p) => <SelectItem key={p.id} value={p.id}>{p.name}</SelectItem>)}</SelectContent></Select></div>
+      <div className="space-y-2"><Label htmlFor="screen-playlist">Playlist affectée</Label><Select value={playlistId} onValueChange={setPlaylistId}><SelectTrigger id="screen-playlist" className="w-full"><SelectValue /></SelectTrigger><SelectContent><SelectItem value="none">Aucune</SelectItem>{playlists.filter((p) => !p.screenId || p.screenId === screen.id).map((p) => <SelectItem key={p.id} value={p.id}>{p.name}</SelectItem>)}</SelectContent></Select></div>
       </section></div><section className="space-y-2 border-t border-border pt-6"><h2 className="text-lg font-semibold">Affichage et son</h2>
       <DisplayRotationPicker value={rotation} onChange={setRotation} disabled={busy} />
       <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-4 border-t border-border py-4"><div className="min-w-0"><Label htmlFor="screen-sound">Son de la musique de fond</Label><p className="text-xs text-muted-foreground">La musique est choisie dans la playlist ; ici, vous l’activez ou la coupez sur cette TV.</p></div><Switch id="screen-sound" checked={sound} disabled={busy} onCheckedChange={setSound} /></div>

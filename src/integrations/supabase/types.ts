@@ -785,6 +785,7 @@ export type Database = {
           description: string
           id: string
           name: string
+          screen_id: string | null
           slide_transition: string
           ticker: Json | null
           updated_at: string
@@ -795,6 +796,7 @@ export type Database = {
           description?: string
           id?: string
           name: string
+          screen_id?: string | null
           slide_transition?: string
           ticker?: Json | null
           updated_at?: string
@@ -805,12 +807,21 @@ export type Database = {
           description?: string
           id?: string
           name?: string
+          screen_id?: string | null
           slide_transition?: string
           ticker?: Json | null
           updated_at?: string
           user_id?: string
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "playlists_screen_id_fkey"
+            columns: ["screen_id"]
+            isOneToOne: false
+            referencedRelation: "screens"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       profiles: {
         Row: {

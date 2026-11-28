@@ -12,7 +12,7 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { mediaKind } from "@/lib/signage-rules";
-import { useStore, formatBytes, formatDuration, addMedia, deleteMedia, renameMedia, savePlaylistItems, mediaPreviewOptions, mediaFoldersOptions, createMediaFolder, moveMediaToFolder, replaceMediaFile, type Media } from "@/lib/store";
+import { useStore, sharedPlaylists, formatBytes, formatDuration, addMedia, deleteMedia, renameMedia, savePlaylistItems, mediaPreviewOptions, mediaFoldersOptions, createMediaFolder, moveMediaToFolder, replaceMediaFile, type Media } from "@/lib/store";
 import { WebpageEditor } from '@/components/webpage-editor';
 import { WebpagePreview } from '@/components/webpage-preview';
 import { MediaActionMenu } from '@/components/media-action-menu';
@@ -44,7 +44,8 @@ function readDuration(url: string) {
 }
 
 function MediaPage() {
-  const { media, playlists, refresh } = useStore();
+  const { media, playlists: allPlaylists, refresh } = useStore();
+  const playlists = sharedPlaylists(allPlaylists);
   const input = useRef<HTMLInputElement>(null);
   const [tab, setTab] = useState("all"); const [q, setQ] = useState(""); const [preview, setPreview] = useState<Media | null>(null);
   const [renaming, setRenaming] = useState<Media | null>(null);
@@ -91,7 +92,7 @@ function MediaPage() {
     grid.current?.scrollIntoView({ block: 'start' });
   }
   const selectedMedia = media.filter(m => selected.includes(m.id));
-  const affectedPlaylists = playlists.filter(p => p.items.some(item => action?.media.some(m => m.id === item.mediaId)));
+  const affectedPlaylists = allPlaylists.filter(p => p.items.some(item => action?.media.some(m => m.id === item.mediaId)));
 
   function openAction(kind: 'add' | 'remove' | 'delete', targets: Media[]) {
     setPlaylistIds([]);

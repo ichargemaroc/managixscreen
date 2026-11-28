@@ -32,3 +32,8 @@ describe('screen playlist editor defaults', () => {
     expect(playlistNameForScreen('SALLE')).toBe('Playlist SALLE');
   });
 });
+
+import { sharedPlaylists } from '@/lib/store';
+test('les playlists propres à une TV sont masquées des listes partagées', () => {
+  expect(sharedPlaylists([{ id: 'a', screenId: null }, { id: 'b', screenId: 'tv' }, { id: 'c' }]).map((p) => p.id)).toEqual(['a', 'c']);
+});

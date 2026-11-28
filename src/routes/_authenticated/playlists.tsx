@@ -18,7 +18,7 @@ import { SlideTransitionSelect } from '@/components/slide-transition-select';
 import { PlaylistTickerPanel } from '@/components/playlist-ticker-panel';
 import { DEFAULT_TICKER } from '@/lib/ticker';
 import type { SlideTransition } from '@/lib/slide-transition';
-import { useStore, formatDuration, createPlaylist, renamePlaylist, deletePlaylist, savePlaylistItems, savePlaylistTransition, replacePlaylistAssignments, type Playlist, type PlaylistItem } from "@/lib/store";
+import { useStore, sharedPlaylists, formatDuration, createPlaylist, renamePlaylist, deletePlaylist, savePlaylistItems, savePlaylistTransition, replacePlaylistAssignments, type Playlist, type PlaylistItem } from "@/lib/store";
 
 export const Route = createFileRoute("/_authenticated/playlists")({
   head: () => ({ meta: [
@@ -33,7 +33,8 @@ export const Route = createFileRoute("/_authenticated/playlists")({
 });
 
 function Playlists() {
-  const { playlists, media, refresh } = useStore();
+  const { playlists: allPlaylists, media, refresh } = useStore();
+  const playlists = sharedPlaylists(allPlaylists);
   const [openId, setOpenId] = useState<string | null>(null);
   const open = playlists.find((p) => p.id === openId);
   const create = async () => {

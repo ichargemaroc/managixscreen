@@ -9,7 +9,7 @@ import { Label } from "@/components/ui/label";
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { toast } from "sonner";
-import { useStore, addSchedule, deleteSchedule } from "@/lib/store";
+import { useStore, sharedPlaylists, addSchedule, deleteSchedule } from "@/lib/store";
 
 export const Route = createFileRoute("/_authenticated/schedule")({
   head: () => ({ meta: [
@@ -26,7 +26,8 @@ export const Route = createFileRoute("/_authenticated/schedule")({
 const DAYS = ["Lun", "Mar", "Mer", "Jeu", "Ven", "Sam", "Dim"];
 
 function SchedulePage() {
-  const { schedules, playlists, screens, groups, refresh } = useStore();
+  const { schedules, playlists: allPlaylists, screens, groups, refresh } = useStore();
+  const playlists = sharedPlaylists(allPlaylists);
   const [editingId, setEditingId] = useState<string | undefined>();
   const [open, setOpen] = useState(false);
   const today = new Date().toISOString().slice(0, 10);

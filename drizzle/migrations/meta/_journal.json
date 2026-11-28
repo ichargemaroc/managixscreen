@@ -337,6 +337,13 @@
       "when": 1795898977467,
       "tag": "0047_screen_fixed_image",
       "breakpoints": true
+    },
+    {
+      "idx": 48,
+      "version": "7",
+      "when": 1795902294363,
+      "tag": "0048_screen_owned_playlists",
+      "breakpoints": true
     }
   ]
 }

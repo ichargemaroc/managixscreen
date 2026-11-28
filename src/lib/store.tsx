@@ -45,7 +45,9 @@ export type Screen = {
 export type DeviceCommand = { id: string; screenId: string; command: z.infer<typeof deviceCommand>; status: string; createdAt: string; deliveredAt: string | null; acknowledgedAt: string | null; expiresAt: string; error: string | null; wallId: string | null; testId: string | null; payload: unknown };
 export type Media = { id: string; name: string; type: "image" | "video" | "webpage"; size: number; duration: number | null; url: string; thumbnailUrl?: string; path: string; createdAt: string; folderId?: string | null; refreshMinutes?: number; fullscreen?: boolean };
 export type PlaylistItem = { id: string; mediaId: string; duration: number; schedule?: ItemSchedule | null; transition?: SlideTransition | null; blockPlaylistId?: string | null; blockInstanceId?: string | null };
-export type Playlist = { id: string; name: string; description: string; items: PlaylistItem[]; createdAt: string; slideTransition?: SlideTransition; ticker?: Ticker };
+export type Playlist = { id: string; name: string; description: string; items: PlaylistItem[]; createdAt: string; slideTransition?: SlideTransition; ticker?: Ticker; screenId?: string | null };
+/** Playlists owned by one TV are private to it: hidden from shared lists, deleted with the TV. */
+export const sharedPlaylists = <T extends { screenId?: string | null }>(list: T[]) => list.filter((p) => !p.screenId);
 export type Schedule = {
   id: string; playlistId: string; targetType: "screen" | "group"; targetId: string;
   startDate: string; endDate: string; startTime: string; endTime: string; days: number[];
@@ -187,7 +189,7 @@ export async function fetchAll(queryClient: QueryClient, scope: StoreScope = 'me
     })),
     commands: (commands.data ?? []).map((c) => ({ id: c.id, screenId: c.screen_id, command: c.command as DeviceCommand["command"], status: c.status, createdAt: c.created_at, deliveredAt: c.delivered_at, acknowledgedAt: c.acknowledged_at, expiresAt: c.expires_at, error: c.error_message, wallId: c.wall_id, testId: c.test_id, payload: c.payload })),
     media: mediaRows,
-    playlists: (playlists.data ?? []).map((p) => ({ id: p.id, name: p.name, description: p.description, items: itemsByPlaylist.get(p.id) ?? [], createdAt: p.created_at, slideTransition: slideTransitionSchema.catch('default').parse(p.slide_transition), ticker: parseTicker(p.ticker) })),
+    playlists: (playlists.data ?? []).map((p) => ({ id: p.id, name: p.name, description: p.description, items: itemsByPlaylist.get(p.id) ?? [], createdAt: p.created_at, slideTransition: slideTransitionSchema.catch('default').parse(p.slide_transition), ticker: parseTicker(p.ticker), screenId: p.screen_id ?? null })),
     schedules: (schedules.data ?? []).map((s) => ({
       id: s.id, playlistId: s.playlist_id, targetType: s.target_type as "screen" | "group", targetId: s.target_id,
       startDate: s.start_date, endDate: s.end_date, startTime: s.start_time.slice(0, 5), endTime: s.end_time.slice(0, 5), days: s.days,
@@ -488,8 +490,8 @@ export async function saveWebpage(id: string | null, input: WebpageConfig) {
   }
 }
 
-export async function createPlaylist(name: string) {
-  const { data, error } = await supabase.from("playlists").insert({ user_id: await userId(), name }).select("id").single();
+export async function createPlaylist(name: string, screenId?: string) {
+  const { data, error } = await supabase.from("playlists").insert({ user_id: await userId(), name, ...(screenId ? { screen_id: screenId } : {}) }).select("id").single();
   if (error) throw error;
   return data.id as string;
 }

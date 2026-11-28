@@ -9,7 +9,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from '@/components/ui/dialog';
-import { useStore, layoutsOptions, saveComposition, assignComposition } from '@/lib/store';
+import { useStore, sharedPlaylists, layoutsOptions, saveComposition, assignComposition } from '@/lib/store';
 import { presetZones, zoneRect, type Layout, type LayoutPreset, type Zone } from '@/lib/multi-zone';
 
 export const Route = createFileRoute('/_authenticated/multi-zones')({ head: () => ({ meta: [{ title: 'Multi-zones — ScreenFlow' }, { name: 'description', content: 'Composez plusieurs playlists indépendantes sur un même écran ScreenFlow.' }, { property: 'og:title', content: 'Multi-zones — ScreenFlow' }, { property: 'og:description', content: 'Compositions, proportions et affectations de vos écrans scindés.' }, { property: 'og:type', content: 'website' }, { name: 'twitter:card', content: 'summary' }] }), loader: ({ context }) => context.queryClient.ensureQueryData(layoutsOptions), component: MultiZones });
@@ -24,7 +24,7 @@ function MultiZones() {
   </div>;
 }
 function CompositionEditor({ layout, onSave }: { layout: Layout | null; onSave: () => Promise<void> }) {
-  const { playlists, media } = useStore(); const first = playlists[0]?.id ?? '';
+  const { playlists: allPlaylists, media } = useStore(); const playlists = sharedPlaylists(allPlaylists); const first = playlists[0]?.id ?? '';
   const [name,setName] = useState(layout?.name ?? 'Nouvelle composition'); const [preset,setPreset] = useState<LayoutPreset>('columns'); const [ratio,setRatio] = useState(50);
   const [zones,setZones] = useState<Zone[]>(layout?.zones ?? presetZones('columns',first)); const [busy,setBusy] = useState(false);
   const presets = [{ id:'columns',name:'Deux colonnes',icon:Columns2 },{ id:'rows',name:'Deux lignes',icon:Rows2 },{ id:'sidebar',name:'Zone latérale',icon:PanelsTopLeft },{ id:'grid',name:'Quatre zones',icon:Grid2X2 }] as const;
