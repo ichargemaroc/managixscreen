@@ -122,7 +122,7 @@ function Details({ screen }: { screen: Screen }) {
     const source = playlists.find((p) => p.id === sourceId);
     if (!source || busy) return;
     if (assignedPlaylist?.items.some((it) => it.blockPlaylistId === sourceId)) { toast.info("Cette playlist est déjà ajoutée"); return; }
-    const extra = copyPlaylistBlock(source.items, sourceId, () => crypto.randomUUID());
+    const extra = copyPlaylistBlock(source.items, sourceId, () => crypto.randomUUID(), source.slideTransition ?? 'default');
     if (extra.length === 0) { toast.info("Cette playlist est vide"); return; }
     setBusy(true);
     try { const target = await openPlaylist(); await savePlaylistItems(target.id, [...target.items, ...extra]); refresh(); toast.success(`Playlist « ${source.name} » ajoutée`); }
@@ -245,7 +245,7 @@ function Details({ screen }: { screen: Screen }) {
       </TabsContent>
     </Tabs>
     {itemSetting && settingItem && assignedPlaylist && <PlaylistItemSettingsDialog key={`${settingItem.id}:${itemSetting.mode}`} mode={itemSetting.mode} block={Boolean(settingItem.blockPlaylistId)} name={settingItem.blockPlaylistId ? playlists.find(p => p.id === settingItem.blockPlaylistId)?.name ?? 'Playlist' : media.find(file => file.id === settingItem.mediaId)?.name ?? 'Média'} playlistName={assignedPlaylist.name} initial={{ schedule: settingItem.schedule ?? null, transition: settingItem.transition ?? null }} onClose={() => setItemSetting(null)} onSave={async settings => { if (settingItem.blockPlaylistId) await savePlaylistBlockSettings(assignedPlaylist.id, assignedPlaylist.items, settingItem.id, settings, itemSetting.mode); else await savePlaylistItemSettings(assignedPlaylist.id, settingItem.id, settings); refresh(); }} />}
-    <PlaylistPreviewDialog open={previewOpen} onOpenChange={setPreviewOpen} name={assignedPlaylist?.name ?? "Playlist"} items={assignedPlaylist?.items ?? []} media={media} rotation={screen.displayRotation ?? 0} />
+    <PlaylistPreviewDialog open={previewOpen} onOpenChange={setPreviewOpen} name={assignedPlaylist?.name ?? "Playlist"} items={assignedPlaylist?.items ?? []} media={media} rotation={screen.displayRotation ?? 0} transition={assignedPlaylist?.slideTransition ?? 'default'} />
     <Dialog open={itemAction !== null} onOpenChange={(open) => { if (!open && !busy) setItemAction(null); }}><DialogContent>
       <DialogHeader><DialogTitle>{itemAction?.action === 'remove' ? 'Retirer cet élément de la playlist ?' : itemAction?.action === 'duplicate' ? 'Dupliquer cet élément ?' : 'Modifier l’ordre de la playlist ?'}</DialogTitle><DialogDescription>Cette modification s’applique à la playlist « {assignedPlaylist?.name} » et à toutes les TV qui la diffusent.{itemAction?.action === 'remove' && ' Le fichier reste dans la médiathèque.'}{itemAction?.action === 'duplicate' && ' La copie réutilise les mêmes médias et conserve des réglages indépendants.'}</DialogDescription></DialogHeader>
       <DialogFooter><Button variant="outline" disabled={busy} onClick={() => setItemAction(null)}>Annuler</Button><Button variant={itemAction?.action === 'remove' ? 'destructive' : 'default'} disabled={busy} onClick={() => void applyItemAction()}>{busy ? 'Enregistrement…' : 'Confirmer'}</Button></DialogFooter>

@@ -1,6 +1,7 @@
 import type { Media, PlaylistItem } from './store';
 import { displayDimensions, type DisplayRotation } from './display-rotation';
 import { itemIsActive } from './playlist-item-settings';
+import type { SlideTransition } from './slide-transition';
 
 /** Logical content viewport of the TV, viewed upright in its physical orientation. */
 export const previewScreenDimensions = (rotation: DisplayRotation) =>
@@ -16,8 +17,8 @@ export const buildPreviewSequence = (items: PlaylistItem[], media: Media[], now 
   items.filter(item => itemIsActive(item.schedule, now)).map((item) => ({ item, media: media.find((m) => m.id === item.mediaId) ?? null }));
 
 /** Copy a locked snapshot without dropping the source item's playback rules. */
-export const copyPlaylistBlock = (items: PlaylistItem[], playlistId: string, createId: () => string): PlaylistItem[] => {
-  const copies = items.map(item => ({ ...structuredClone(item), id: createId(), blockPlaylistId: playlistId }));
+export const copyPlaylistBlock = (items: PlaylistItem[], playlistId: string, createId: () => string, sourceTransition?: SlideTransition): PlaylistItem[] => {
+  const copies = items.map(item => ({ ...structuredClone(item), id: createId(), blockPlaylistId: playlistId, ...(sourceTransition === undefined ? {} : { transition: item.transition ?? sourceTransition }) }));
   const first = copies[0];
   return first ? copies.map(item => ({ ...item, blockInstanceId: first.id })) : [];
 };

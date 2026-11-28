@@ -5,18 +5,20 @@ import { WebpagePreview } from '@/components/webpage-preview';
 import { mediaPreviewOptions, type Media, type PlaylistItem } from '@/lib/store';
 import { buildPreviewSequence, nextPreviewIndex, previewScreenDimensions } from '@/lib/playlist-preview';
 import type { DisplayRotation } from '@/lib/display-rotation';
+import { resolveSlideTransition, type SlideTransition } from '@/lib/slide-transition';
 
 /**
  * Read-only playback of a playlist inside the dashboard: it never talks to the TV and
  * never changes the assigned content.
  */
-export function PlaylistPreviewDialog({ open, onOpenChange, name, items, media, rotation = 0 }: {
+export function PlaylistPreviewDialog({ open, onOpenChange, name, items, media, rotation = 0, transition = 'default' }: {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   name: string;
   items: PlaylistItem[];
   media: Media[];
   rotation?: DisplayRotation;
+  transition?: SlideTransition;
 }) {
   const [now, setNow] = useState(0);
   const entries = buildPreviewSequence(items, media, now);
@@ -49,7 +51,7 @@ export function PlaylistPreviewDialog({ open, onOpenChange, name, items, media, 
         <div className="playlist-preview-device" data-orientation={portrait ? 'portrait' : 'landscape'}>
           <div key={`${safeIndex}-${current?.item.id ?? 'x'}`} className="playlist-preview-screen" role="region" aria-label={`Écran ${portrait ? 'portrait' : 'paysage'}`}>
             {!entries.length ? <p role="status" className="flex h-full items-center justify-center p-6 text-center text-sm">{items.length ? 'Aucun média programmé pour cet horaire.' : 'Cette playlist est vide.'}</p> : current?.media ? (
-              <PreviewMedia media={current.media} playing loop={entries.length === 1} onReady={() => setReadyKey(currentKey)} onEnded={() => setIndex(nextPreviewIndex(safeIndex, entries.length))} />
+              <div className="tv-stage" data-ready={readyKey === currentKey} data-transition={resolveSlideTransition(current.item.transition ?? transition, currentKey)}><PreviewMedia media={current.media} playing loop={entries.length === 1} onReady={() => setReadyKey(currentKey)} onEnded={() => setIndex(nextPreviewIndex(safeIndex, entries.length))} /></div>
             ) : <p role="alert" className="flex h-full items-center justify-center p-6 text-center text-sm">Ce média n’est plus disponible dans la médiathèque.</p>}
           </div>
           <div aria-hidden="true" className="playlist-preview-bezel"><span className="size-1 rounded-full bg-success" /></div>

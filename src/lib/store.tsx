@@ -159,9 +159,10 @@ export async function fetchAll(queryClient: QueryClient, scope: StoreScope = 'me
       refreshMinutes: m.refresh_minutes, fullscreen: m.webpage_fullscreen,
     }));
   const itemsByPlaylist = new Map<string, PlaylistItem[]>();
+  const sourceTransitions = new Map((playlists.data ?? []).map(p => [p.id, slideTransitionSchema.catch('default').parse(p.slide_transition)]));
   for (const it of items.data ?? []) {
     const list = itemsByPlaylist.get(it.playlist_id) ?? [];
-    list.push({ id: it.id, mediaId: it.media_id, duration: it.duration, schedule: it.playback_schedule == null ? null : itemScheduleSchema.parse(it.playback_schedule), transition: it.slide_transition == null ? null : slideTransitionSchema.parse(it.slide_transition), blockPlaylistId: it.block_playlist_id ?? null, blockInstanceId: it.block_instance_id ?? null });
+    list.push({ id: it.id, mediaId: it.media_id, duration: it.duration, schedule: it.playback_schedule == null ? null : itemScheduleSchema.parse(it.playback_schedule), transition: it.slide_transition == null ? (it.block_playlist_id ? sourceTransitions.get(it.block_playlist_id) ?? null : null) : slideTransitionSchema.parse(it.slide_transition), blockPlaylistId: it.block_playlist_id ?? null, blockInstanceId: it.block_instance_id ?? null });
     itemsByPlaylist.set(it.playlist_id, list);
   }
   return {

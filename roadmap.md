@@ -1,3 +1,6 @@
+## Transitions des playlists insérées
+- [x] Conserver la transition générale de la playlist source, respecter les transitions propres aux médias et corriger les blocs déjà insérés ainsi que leur aperçu ; fondu individuel et Zoom hérité vérifiés sur un lecteur web réellement jumelé, ancien bloc puis nouvel ajout, persistance après rechargement, données temporaires supprimées ; 434 tests réussis.
+
 ## Actions des blocs de playlists
 - [x] Ajouter programmation, transition d’entrée, déplacement, duplication et retrait aux blocs verrouillés ; sept actions vérifiées dans une session connectée, copies indépendantes relues après rechargement, source inchangée, données temporaires supprimées ; 432 tests réussis.
 

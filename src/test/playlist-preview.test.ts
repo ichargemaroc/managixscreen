@@ -21,6 +21,17 @@ describe('preview sequence', () => {
     expect(copyPlaylistBlock([source], 'playlist-source', () => 'copied')).toEqual([{ ...source, id: 'copied', blockPlaylistId: 'playlist-source', blockInstanceId: 'copied' }]);
     expect(source.id).toBe('source');
   });
+  it('inherits the inserted playlist transition instead of the TV playlist transition', () => {
+    const source = [item('a', 'm1', 10), { ...item('b', 'm2', 20), transition: null }];
+    let id = 0;
+    expect(copyPlaylistBlock(source, 'source', () => `copy-${++id}`, 'zoom').map(i => i.transition)).toEqual(['zoom', 'zoom']);
+    expect(source.map(i => i.transition)).toEqual([undefined, null]);
+  });
+  it('preserves custom media transitions including an explicit no-animation choice', () => {
+    const source: PlaylistItem[] = [{ ...item('a', 'm1', 10), transition: 'fade' }, { ...item('b', 'm2', 20), transition: 'default' }];
+    let id = 0;
+    expect(copyPlaylistBlock(source, 'source', () => `copy-${++id}`, 'zoom').map(i => i.transition)).toEqual(['fade', 'default']);
+  });
   it('uses a landscape viewport for 0° and 180° TV orientations', () => {
     expect(previewScreenDimensions(0)).toEqual({ width: 1920, height: 1080 });
     expect(previewScreenDimensions(180)).toEqual({ width: 1920, height: 1080 });

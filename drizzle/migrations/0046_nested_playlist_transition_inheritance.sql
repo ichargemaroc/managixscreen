@@ -1,0 +1,6 @@
+CREATE OR REPLACE FUNCTION public.manifest_playlist(p_id uuid, p_owner uuid)
+RETURNS jsonb LANGUAGE sql STABLE SET search_path=public AS $$
+ SELECT jsonb_build_object('id',p.id,'name',p.name,'updated_at',p.updated_at,'slide_transition',p.slide_transition,'ticker',p.ticker,'items',COALESCE((SELECT jsonb_agg(jsonb_build_object('id',i.id,'position',i.position,'display_duration',i.duration,'schedule',i.playback_schedule,'transition',COALESCE(i.slide_transition,source.slide_transition),'media',public.manifest_media(m)) ORDER BY i.position,i.id) FROM public.playlist_items i JOIN public.media m ON m.id=i.media_id AND m.user_id=p_owner LEFT JOIN public.playlists source ON source.id=i.block_playlist_id AND source.user_id=p_owner WHERE i.playlist_id=p.id),'[]'::jsonb)) FROM public.playlists p WHERE p.id=p_id AND p.user_id=p_owner;
+$$;
+REVOKE ALL ON FUNCTION public.manifest_playlist(uuid,uuid) FROM PUBLIC,anon,authenticated;
+GRANT EXECUTE ON FUNCTION public.manifest_playlist(uuid,uuid) TO service_role;
