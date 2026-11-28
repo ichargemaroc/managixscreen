@@ -9,7 +9,7 @@ import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from "@/components/ui/dialog";
 import { StatusBadge } from "@/components/app-shell";
-import { useStore, updateScreen, deleteScreen, revokeDeviceAccess, sendDeviceCommand, setScreenEnabled, savePlaylistItems, savePlaylistItemSettings, type Screen, type DeviceCommand } from "@/lib/store";
+import { useStore, updateScreen, deleteScreen, revokeDeviceAccess, sendDeviceCommand, setScreenEnabled, savePlaylistItems, savePlaylistItemSettings, createPlaylist, type Screen, type DeviceCommand } from "@/lib/store";
 import { COMMAND_LABELS, COMMAND_STATUSES } from "@/lib/player-protocol";
 import { sendApkUpdate } from "@/lib/player.functions";
 import { DisplayRotationPicker } from '@/components/display-rotation-picker';
@@ -115,6 +115,13 @@ function Details({ screen }: { screen: Screen }) {
     catch { toast.error("La playlist n’a pas pu être enregistrée"); }
     finally { setBusy(false); }
   };
+  const createOwnPlaylist = async () => {
+    if (busy) return;
+    setBusy(true);
+    try { const id = await createPlaylist(`Playlist ${screen.name}`); await updateScreen(screen.id, { playlistId: id }); setPlaylistId(id); refresh(); toast.success("Playlist créée : ajoutez vos médias"); }
+    catch { toast.error("La playlist n’a pas pu être créée"); }
+    finally { setBusy(false); }
+  };
   const removeBlock = async (blockId: string) => {
     if (!assignedPlaylist || busy) return;
     setBusy(true);
@@ -168,10 +175,10 @@ function Details({ screen }: { screen: Screen }) {
             const file = media.find((m) => m.id === item.mediaId);
             const Icon = file?.type === "video" ? Film : file?.type === "webpage" ? Globe : ImageIcon;
             return <li key={item.id} className="grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-3 py-3"><span className="w-6 text-center text-xs text-muted-foreground">{index + 1}</span><div className="flex min-w-0 items-center gap-3"><div className="flex h-10 w-16 shrink-0 items-center justify-center overflow-hidden rounded border border-border bg-muted">{file ? <MediaThumbnail media={file} /> : <Icon className="size-5 text-muted-foreground" />}</div><div className="min-w-0"><p className="truncate text-sm font-medium">{file?.name ?? "Média indisponible"}</p><p className="text-xs text-muted-foreground">{file?.type === "video" ? "Vidéo" : file?.type === "webpage" ? "Page Web" : "Image"}</p>{item.schedule?.daily.enabled && <p className="text-xs text-muted-foreground">{item.schedule.daily.start}–{item.schedule.daily.end} · {item.schedule.timezone}</p>}{item.schedule?.periodic.enabled && <p className="text-xs text-muted-foreground">{item.schedule.periodic.startDate} – {item.schedule.periodic.endDate}</p>}{item.transition && <p className="text-xs text-muted-foreground">{SLIDE_TRANSITION_LABELS[item.transition]}</p>}</div></div><div className="flex items-center gap-1"><span className="text-xs tabular-nums text-muted-foreground">{item.duration} s</span><PlaylistItemMenu name={file?.name ?? 'Média indisponible'} first={index === 0} last={index === assignedPlaylist.items.length - 1} disabled={busy} onAction={(action) => { if (action === 'daily' || action === 'periodic' || action === 'transition') setItemSetting({ itemId: item.id, mode: action }); else setItemAction({ itemId: item.id, action }); }} /></div></li>;
-          })}</ol> : <div className="flex flex-col items-center justify-center gap-3 border-y border-border py-12 text-muted-foreground"><ListVideo className="size-9" strokeWidth={1.25} /><p className="text-sm">{assignedPlaylist ? "Cette playlist est vide." : "Aucune playlist affectée à cette TV."}</p></div>}
+          })}</ol> : <div className="flex flex-col items-center justify-center gap-3 border-y border-border py-12 text-muted-foreground"><ListVideo className="size-9" strokeWidth={1.25} /><p className="text-sm">{assignedPlaylist ? "Cette playlist est vide." : "Aucune playlist affectée à cette TV."}</p>{!assignedPlaylist && <Button disabled={busy} onClick={() => void createOwnPlaylist()}><Plus className="size-4" />Programmer des médias</Button>}</div>}
           </div>
           <div className="order-6 min-w-0 md:order-none lg:border-l lg:border-border lg:pl-8">
-          {!assignedPlaylist ? <p className="text-sm text-muted-foreground">Affectez d’abord une playlist à cette TV dans l’onglet Paramètres.</p> : media.length === 0 && playlists.length <= 1 ? <p className="text-sm text-muted-foreground">Importez d’abord des médias dans la Médiathèque.</p> : <ul className="max-h-[28rem] space-y-1 overflow-y-auto border-t border-border">
+          {!assignedPlaylist ? <p className="text-sm text-muted-foreground">Cliquez sur « Programmer des médias » pour créer la playlist de cette TV, ou choisissez-en une dans l’onglet Paramètres.</p> : media.length === 0 && playlists.length <= 1 ? <p className="text-sm text-muted-foreground">Importez d’abord des médias dans la Médiathèque.</p> : <ul className="max-h-[28rem] space-y-1 overflow-y-auto border-t border-border">
               {shownPlaylists.map((p) => <li key={`pl-${p.id}`} className="grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-2 rounded-md px-2 py-3 text-sm"><div className="flex h-10 w-16 shrink-0 items-center justify-center rounded bg-muted"><ListVideo className="size-5 text-muted-foreground" /></div><div className="min-w-0"><p className="truncate">{p.name}</p><p className="text-xs text-muted-foreground">Playlist · {p.items.length} média(s)</p></div><Button size="icon" variant="ghost" className="size-8 text-primary" disabled={busy || p.items.length === 0} aria-label={`Ajouter la playlist ${p.name}`} title="Ajouter les médias de cette playlist" onClick={() => void addPlaylist(p.id)}><Plus className="size-4" /></Button></li>)}
               {shownMedia.length === 0 && shownPlaylists.length === 0 ? <li className="p-2 text-sm text-muted-foreground">Aucun média trouvé.</li> : shownMedia.map((m) => { const inItem = assignedPlaylist.items.find((it) => it.mediaId === m.id && !it.blockPlaylistId); return <li key={m.id} draggable={!busy && !inItem} onDragStart={(event) => { if (busy || inItem) { event.preventDefault(); return; } event.dataTransfer.setData(MEDIA_DRAG_TYPE, m.id); event.dataTransfer.effectAllowed = 'copy'; }} onDragEnd={() => setMediaDropActive(false)} className={`grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-2 rounded-md px-2 py-3 text-sm ${!busy && !inItem ? 'cursor-grab active:cursor-grabbing' : ''}`}>
                 <div className="flex h-10 w-16 shrink-0 items-center justify-center overflow-hidden rounded bg-muted"><MediaThumbnail media={m} /></div>
