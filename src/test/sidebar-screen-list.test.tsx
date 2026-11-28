@@ -195,6 +195,15 @@ it('lists Médiathèque before Playlists in the menu', () => {
   expect(all.indexOf(media)).toBeLessThan(all.indexOf(playlists));
 });
 
+it('puts Médiathèque directly below Tableau de bord in the menu', () => {
+  renderMenu();
+  const dashboard = screen.getAllByText('Tableau de bord')[0]?.closest('a');
+  const media = screen.getAllByText('Médiathèque')[0]?.closest('a');
+  if (!dashboard || !media) throw new Error('Tableau de bord or Médiathèque link is missing');
+  const all = Array.from(document.querySelectorAll('a'));
+  expect(all.indexOf(media)).toBe(all.indexOf(dashboard) + 1);
+});
+
 it('closes the Écrans submenu and restores its plain color when another button is clicked', () => {
   render(<NavLinks currentUrl="/media" path="/media" onNavigate={vi.fn()} />);
   const row = screen.getAllByText('Écrans')[0]?.closest('a');

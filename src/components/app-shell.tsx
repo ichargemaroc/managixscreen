@@ -16,11 +16,11 @@ type NavEntry =
 
 const nav: readonly NavEntry[] = [
   { title: "Tableau de bord", url: "/", icon: LayoutDashboard },
+  { title: "Médiathèque", url: "/media", icon: Image },
   { title: "Écrans", icon: Monitor, showScreens: true, children: [
     { title: "Écrans", url: "/screens" },
     { title: "Groupes", url: "/groups" },
   ] },
-  { title: "Médiathèque", url: "/media", icon: Image },
   { title: "Playlists", url: "/playlists", icon: ListVideo },
   { title: "Programmation", url: "/schedule", icon: CalendarClock },
   { title: 'Multi-zones',url:'/multi-zones',icon:Columns2 },
