@@ -231,6 +231,7 @@
 @media (max-width: 640px) { .welcome-intro { padding-top: 150px; padding-bottom: 48px; min-height: calc(100svh - 145px); } .welcome-mark { width: 100px; height: 100px; right: 24px; top: 24px; } .welcome-title { font-size: 44px; } }
 
 .tv-player { --background: var(--player-background); --foreground: var(--player-foreground); --muted-foreground: oklch(0.72 0.009 240); --accent: oklch(0.25 0.01 240); --accent-foreground: var(--player-foreground); position: fixed; inset: 0; z-index: 40; overflow: hidden; background: var(--player-background); color: var(--player-foreground); letter-spacing: 0; }
+.tv-standby { background: oklch(0 0 0); cursor: none; }
 .tv-player h1 { font-size: 40px; line-height: 1.2; letter-spacing: 0; }
 .tv-enrollment { height: 100%; display: flex; flex-direction: column; padding: 40px 56px; overflow-y: auto; }
 .tv-brand { display: flex; align-items: center; gap: 14px; font-family: var(--font-display); font-size: 24px; font-weight: 600; }

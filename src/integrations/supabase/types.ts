@@ -1075,6 +1075,8 @@ export type Database = {
           name: string
           pairing_code: string
           playlist_id: string | null
+          power_override: string | null
+          power_schedule: Json | null
           slide_transition: string
           sound_enabled: boolean
           status: string
@@ -1092,6 +1094,8 @@ export type Database = {
           name: string
           pairing_code: string
           playlist_id?: string | null
+          power_override?: string | null
+          power_schedule?: Json | null
           slide_transition?: string
           sound_enabled?: boolean
           status?: string
@@ -1109,6 +1113,8 @@ export type Database = {
           name?: string
           pairing_code?: string
           playlist_id?: string | null
+          power_override?: string | null
+          power_schedule?: Json | null
           slide_transition?: string
           sound_enabled?: boolean
           status?: string

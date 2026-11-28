@@ -21,6 +21,7 @@ import { WebpageStage } from './webpage-stage';
 import { WEBPAGE_ERROR_PREFIX } from '@/lib/webpage-diagnostics';
 import { MultiZoneStage } from './multi-zone-stage';
 import { BackgroundMusic } from './background-music';
+import { isStandby, powerSchema } from '@/lib/screen-power';
 import { readDeviceStorage } from './device-storage';
 import { itemIsActive } from '@/lib/playlist-item-settings';
 
@@ -69,6 +70,7 @@ export function TVPlayer() {
   // Consecutive missing local media: skip each one, stop only when the whole playlist is unavailable offline.
   const missingStreak = useRef(0);
   const playback = useRef<"idle" | "playing" | "paused" | "buffering" | "error">("idle");
+  const standbyRef = useRef(false);
   const video = useRef<HTMLVideoElement>(null);
   const items = (content?.playlist?.items ?? []).filter(entry => content?.wall || itemIsActive(entry.schedule, now + (content?.clock_offset ?? 0)));
   const item = items.length ? items[index % items.length] : undefined;
@@ -168,7 +170,7 @@ export function TVPlayer() {
         if (Date.now() - lastBeat.current >= 29000) try {
           lastBeat.current = Date.now();
           const storage = await readDeviceStorage();
-          await deviceApi("heartbeat", identity, { player_version: `${nativePlayer ? 'android-tv' : 'web'}-${playerVersion}`, ...(storage ? { device_info: storage } : {}), playback_status: { state: playback.current, playlist_id: current.current.content?.playlist?.id ?? null, media_id: displayedMedia.current, ...(webpageError.current && Date.now() - webpageError.current.at < 600000 ? { error: `${WEBPAGE_ERROR_PREFIX}${webpageError.current.code}` } : {}) } });
+          await deviceApi("heartbeat", identity, { player_version: `${nativePlayer ? 'android-tv' : 'web'}-${playerVersion}`, ...(storage ? { device_info: storage } : {}), playback_status: { state: standbyRef.current ? 'paused' : playback.current, ...(standbyRef.current ? { standby: true } : {}), playlist_id: current.current.content?.playlist?.id ?? null, media_id: displayedMedia.current, ...(webpageError.current && Date.now() - webpageError.current.at < 600000 ? { error: `${WEBPAGE_ERROR_PREFIX}${webpageError.current.code}` } : {}) } });
         } catch (e) {
           // A telemetry outage must not prevent fetching an updated assigned playlist.
           if (e instanceof DeviceApiError && e.status === 401) throw e;
@@ -322,6 +324,10 @@ export function TVPlayer() {
   const itemTransition = item?.transition ?? content?.slide_transition;
   const expired = identity && !identity.paired && now >= identity.expires_at;
   const qrUrl = phase === "pairing" && identity && !expired ? pairingUrl(import.meta.env['VITE_PLAYER_API_ORIGIN'] || window.location.origin, identity.pairing_code) : "";
+  // Standby: black screen, every media element (video, webpage, music) unmounted; sync and heartbeats keep running so the TV can be woken remotely.
+  const standby = phase === 'playing' && now > 0 && isStandby(powerSchema.nullable().catch(null).parse(content?.power ?? null), now + (content?.clock_offset ?? 0));
+  standbyRef.current = standby;
+  if (standby) return <main className="tv-player tv-standby" aria-label="Écran en veille" />;
   return <main className="tv-player text-xl" onPointerMove={() => phase === "playing" && setControls(true)}>
     {content && <BackgroundMusic content={content} active={phase === 'playing' && !paused && !positionTest && Boolean(content.layout || items.length) && (!content.wall || content.wall.state === 'playing' && now + (content.clock_offset ?? 0) >= Date.parse(content.wall.epoch))} videoPlaying={content.layout ? zoneVideoPlaying : item?.media.type === 'video'} />}
     <div className="tv-display" data-rotation={content?.display_rotation ?? 0}>

@@ -1,5 +1,6 @@
 import { createContext, useContext, useMemo, type ReactNode } from "react";
 import { queryOptions, useQuery, useQueryClient, type QueryClient } from "@tanstack/react-query";
+import { powerOverrideSchema, powerScheduleSchema, type PowerOverride, type PowerSchedule } from './screen-power';
 import { useRouterState } from '@tanstack/react-router';
 import { supabase } from "@/integrations/supabase/client";
 import { mediaKind, mediaMimeType, mediaStorageFilename, screenStatus } from "@/lib/signage-rules";
@@ -35,6 +36,7 @@ export type Screen = {
   status: "online" | "offline" | "pending"; lastSeen: string | null; playlistId: string | null; location: string; deviceId: string | null; revoked: boolean;
   playerVersion: string | null; lastSyncAt: string | null; deviceInfo: unknown; playbackStatus: unknown; enabled?: boolean;
   displayRotation?: DisplayRotation; soundEnabled?: boolean;
+  powerOverride?: PowerOverride | null; powerSchedule?: PowerSchedule | null;
 };
 export type DeviceCommand = { id: string; screenId: string; command: z.infer<typeof deviceCommand>; status: string; createdAt: string; deliveredAt: string | null; acknowledgedAt: string | null; expiresAt: string; error: string | null; wallId: string | null; testId: string | null; payload: unknown };
 export type Media = { id: string; name: string; type: "image" | "video" | "webpage"; size: number; duration: number | null; url: string; thumbnailUrl?: string; path: string; createdAt: string; refreshMinutes?: number; fullscreen?: boolean };
@@ -167,6 +169,7 @@ export async function fetchAll(queryClient: QueryClient, scope: StoreScope = 'me
     screens: (screens.data ?? []).map((s) => ({
       id: s.id, name: s.name, pairingCode: s.pairing_code, groupId: s.group_id,
       displayRotation: displayRotationSchema.parse(s.display_rotation ?? 0), soundEnabled: s.sound_enabled ?? true,
+      powerOverride: powerOverrideSchema.nullable().catch(null).parse(s.power_override ?? null), powerSchedule: powerScheduleSchema.nullable().catch(null).parse(s.power_schedule ?? null),
       status: sessions.data?.some((p) => p.screen_id === s.id && p.status === "revoked") ? "offline" : screenStatus(s.status, s.last_seen), lastSeen: s.last_seen, playlistId: s.playlist_id, location: s.location,
       deviceId: sessions.data?.find((p) => p.screen_id === s.id)?.device_id ?? null,
       revoked: sessions.data?.some((p) => p.screen_id === s.id && p.status === "revoked") ?? false,
@@ -253,6 +256,15 @@ export async function sendDeviceCommand(screenId: string, command: DeviceCommand
   return enqueueCommand({ data: { screenId, command } });
 }
 
+/** Manual standby/wake and weekly opening hours; the TV evaluates them locally so they keep working offline. */
+export async function setScreenPower(id: string, patch: { override?: PowerOverride | null; schedule?: PowerSchedule | null }) {
+  const row: { power_override?: PowerOverride | null; power_schedule?: PowerSchedule | null } = {};
+  if (patch.override !== undefined) row.power_override = patch.override === null ? null : powerOverrideSchema.parse(patch.override);
+  if (patch.schedule !== undefined) row.power_schedule = patch.schedule === null ? null : powerScheduleSchema.parse(patch.schedule);
+  const { error } = await supabase.from("screens").update(row).eq("id", id);
+  if (error) throw new Error("La mise en veille n’a pas pu être enregistrée.");
+  void enqueueCommand({ data: { screenId: id, command: "refresh_content" } }).catch(() => {});
+}
 export async function updateScreen(id: string, patch: { name?: string; groupId?: string | null; playlistId?: string | null; location?: string; displayRotation?: DisplayRotation; pairingCode?: string; soundEnabled?: boolean }) {
   const row: { name?: string; group_id?: string | null; playlist_id?: string | null; location?: string; display_rotation?: DisplayRotation; sound_enabled?: boolean } = {};
   if (patch.soundEnabled !== undefined) row.sound_enabled = patch.soundEnabled;

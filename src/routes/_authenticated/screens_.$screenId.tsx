@@ -21,6 +21,7 @@ import { PlaylistItemMenu } from '@/components/playlist-item-menu';
 import { changePlaylistItem, duplicatePlaylistItem } from '@/lib/playlist-item-actions';
 import { PlaylistItemSettingsDialog, type ItemSettingMode } from '@/components/playlist-item-settings-dialog';
 import { SLIDE_TRANSITION_LABELS } from '@/lib/slide-transition';
+import { ScreenPowerButtons, ScreenPowerSchedule } from '@/components/screen-power';
 
 export const Route = createFileRoute("/_authenticated/screens_/$screenId")({
   head: () => ({ meta: [
@@ -98,7 +99,7 @@ function Details({ screen }: { screen: Screen }) {
         <div className="hidden aspect-video w-28 shrink-0 items-center justify-center rounded-md border border-border bg-secondary text-accent-foreground sm:flex"><Monitor className="size-12" strokeWidth={1.25} /></div>
         <div className="min-w-0"><h1 className="break-words font-display text-2xl font-semibold">{screen.name}</h1><p className="mt-1 text-sm text-muted-foreground">{screen.revoked ? "Accès révoqué" : screen.deviceId ? "Appareil jumelé" : "En attente de jumelage"}</p>{screen.location && <p className="mt-2 flex min-w-0 items-center gap-1 text-sm text-muted-foreground"><MapPin className="size-3.5 shrink-0" /><span className="truncate">{screen.location}</span></p>}</div>
       </div>
-      <div className="flex shrink-0 flex-col items-end gap-2"><StatusBadge status={screen.status} /><span className="text-xs text-muted-foreground">{(screen.displayRotation ?? 0) % 180 === 0 ? "Paysage" : "Portrait"} · {screen.displayRotation ?? 0}°</span><Button variant="ghost" size="sm" onClick={refresh} aria-label="Actualiser la TV"><RefreshCw className="size-4" /><span className="hidden sm:inline">Actualiser</span></Button></div>
+      <div className="flex shrink-0 flex-col items-end gap-2"><StatusBadge status={screen.status} /><ScreenPowerButtons screen={screen} onChange={refresh} /><span className="text-xs text-muted-foreground">{(screen.displayRotation ?? 0) % 180 === 0 ? "Paysage" : "Portrait"} · {screen.displayRotation ?? 0}°</span><Button variant="ghost" size="sm" onClick={refresh} aria-label="Actualiser la TV"><RefreshCw className="size-4" /><span className="hidden sm:inline">Actualiser</span></Button></div>
     </header>
     <div className="grid grid-cols-1 gap-4 border-b border-border py-5 sm:grid-cols-3">
       <div className="min-w-0"><p className="text-xs text-muted-foreground">Dernier signal</p><p className="mt-1 text-sm font-medium">{screen.lastSeen ? new Date(screen.lastSeen).toLocaleString("fr-FR") : "Jamais"}</p></div>
@@ -137,6 +138,7 @@ function Details({ screen }: { screen: Screen }) {
         </div>
       </TabsContent>
       <TabsContent value="settings" className="py-6">
+      <div className="mb-6"><ScreenPowerSchedule key={JSON.stringify(screen.powerSchedule)} screen={screen} onChange={refresh} /></div>
     <form className="space-y-6" onSubmit={async (event) => { event.preventDefault(); setBusy(true); try { await updateScreen(screen.id, { name: name.trim(), location: location.trim(), groupId: groupId === "none" ? null : groupId, playlistId: playlistId === "none" ? null : playlistId, displayRotation: rotation, soundEnabled: sound, ...(code !== screen.pairingCode ? { pairingCode: code } : {}) }); refresh(); toast.success("Écran enregistré"); } catch (err) { toast.error(err instanceof Error && err.message ? err.message : "L’enregistrement a échoué"); } finally { setBusy(false); } }}>
       <div className="grid gap-8 lg:grid-cols-2"><section className="min-w-0 space-y-4"><h2 className="text-lg font-semibold">Identité et emplacement</h2>
       <div className="space-y-2"><Label htmlFor="screen-name">Nom</Label><Input id="screen-name" required maxLength={120} value={name} onChange={(e) => setName(e.target.value)} /></div>

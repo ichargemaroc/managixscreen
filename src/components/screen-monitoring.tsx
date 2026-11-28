@@ -67,7 +67,7 @@ export function ScreenMonitoring({ showSummary = true }: { showSummary?: boolean
       ) : (
         <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
           {shown.map((s) => {
-            const pb = (s.playbackStatus ?? {}) as { state?: string; playlist_id?: string | null; media_id?: string | null };
+            const pb = (s.playbackStatus ?? {}) as { standby?: boolean; state?: string; playlist_id?: string | null; media_id?: string | null };
             const pl = playlists.find((p) => p.id === (pb.playlist_id ?? s.playlistId));
             const md = media.find((m) => m.id === pb.media_id);
             const storage = parseStorageReport(s.deviceInfo);
@@ -77,7 +77,7 @@ export function ScreenMonitoring({ showSummary = true }: { showSummary?: boolean
                 <CardContent className="space-y-3 p-5">
                   <div className="flex items-center justify-between gap-2">
                     <Link to="/screens/$screenId" params={{ screenId: s.id }} className="min-w-0 truncate font-medium hover:underline">{s.name}</Link>
-                    <div className="shrink-0 whitespace-nowrap"><StatusBadge status={s.status} /></div>
+                    <div className="flex shrink-0 items-center gap-2 whitespace-nowrap">{s.status === "online" && pb.standby && <span className="rounded-full bg-secondary px-2 py-0.5 text-xs text-muted-foreground">En veille</span>}<StatusBadge status={s.status} /></div>
                   </div>
                   <dl className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-3 gap-y-1 text-sm">
                     <dt className="text-muted-foreground">Dernier signal</dt><dd>{ago(s.lastSeen, now)}</dd>
