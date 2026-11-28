@@ -1,4 +1,9 @@
 import type { Media, PlaylistItem } from './store';
+import { displayDimensions, type DisplayRotation } from './display-rotation';
+
+/** Logical content viewport of the TV, viewed upright in its physical orientation. */
+export const previewScreenDimensions = (rotation: DisplayRotation) =>
+  displayDimensions(1920, 1080, rotation);
 
 export type PreviewEntry = { item: PlaylistItem; media: Media | null };
 

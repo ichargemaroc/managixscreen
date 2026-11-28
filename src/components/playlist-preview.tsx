@@ -6,20 +6,24 @@ import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } f
 import { MediaThumbnail } from '@/components/media-thumbnail';
 import { WebpagePreview } from '@/components/webpage-preview';
 import { mediaPreviewOptions, type Media, type PlaylistItem } from '@/lib/store';
-import { buildPreviewSequence, nextPreviewIndex, previewTotalSeconds, previousPreviewIndex } from '@/lib/playlist-preview';
+import { buildPreviewSequence, nextPreviewIndex, previewTotalSeconds, previousPreviewIndex, previewScreenDimensions } from '@/lib/playlist-preview';
+import type { DisplayRotation } from '@/lib/display-rotation';
 
 /**
  * Read-only playback of a playlist inside the dashboard: it never talks to the TV and
  * never changes the assigned content.
  */
-export function PlaylistPreviewDialog({ open, onOpenChange, name, items, media }: {
+export function PlaylistPreviewDialog({ open, onOpenChange, name, items, media, rotation = 0 }: {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   name: string;
   items: PlaylistItem[];
   media: Media[];
+  rotation?: DisplayRotation;
 }) {
   const entries = buildPreviewSequence(items, media);
+  const dimensions = previewScreenDimensions(rotation);
+  const portrait = dimensions.height > dimensions.width;
   const [index, setIndex] = useState(0);
   const [playing, setPlaying] = useState(true);
   const safeIndex = entries.length ? Math.min(index, entries.length - 1) : 0;
@@ -37,10 +41,10 @@ export function PlaylistPreviewDialog({ open, onOpenChange, name, items, media }
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-h-[90dvh] overflow-y-auto sm:max-w-4xl">
+      <DialogContent className={`max-h-[94dvh] overflow-y-auto ${portrait ? 'sm:max-w-lg' : 'sm:max-w-4xl'}`}>
         <DialogHeader className="min-w-0 pr-6">
           <DialogTitle className="break-words">{name} — Aperçu</DialogTitle>
-          <DialogDescription>Prévisualisation de la liste de lecture · Elle ne modifie pas l’affichage de la TV.</DialogDescription>
+          <DialogDescription>{portrait ? 'Portrait · 9:16' : 'Paysage · 16:9'} · {rotation}°</DialogDescription>
         </DialogHeader>
         {!entries.length ? (
           <div className="flex flex-col items-center gap-3 border-y border-border py-12 text-muted-foreground">
@@ -49,10 +53,13 @@ export function PlaylistPreviewDialog({ open, onOpenChange, name, items, media }
           </div>
         ) : (
           <div className="min-w-0">
-            <div key={`${safeIndex}-${current?.item.id ?? 'x'}`} className="min-w-0">
+            <div className="playlist-preview-device" data-orientation={portrait ? 'portrait' : 'landscape'}>
+            <div key={`${safeIndex}-${current?.item.id ?? 'x'}`} className="playlist-preview-screen" role="region" aria-label={`Écran ${portrait ? 'portrait' : 'paysage'}`}>
               {current?.media ? <PreviewMedia media={current.media} /> : (
-                <p role="alert" className="bg-muted p-6 text-center text-sm text-muted-foreground">Ce média n’est plus disponible dans la médiathèque.</p>
+                <p role="alert" className="flex h-full items-center justify-center p-6 text-center text-sm">Ce média n’est plus disponible dans la médiathèque.</p>
               )}
+            </div>
+            <div aria-hidden="true" className="playlist-preview-bezel"><span className="size-1 rounded-full bg-success" /></div>
             </div>
             <p className="mt-3 break-words text-sm font-medium">{current?.media?.name ?? 'Média indisponible'}</p>
             <div className="mt-3 flex flex-wrap items-center justify-between gap-3">
@@ -94,10 +101,10 @@ export function PlaylistPreviewDialog({ open, onOpenChange, name, items, media }
 function PreviewMedia({ media }: { media: Media }) {
   const [failed, setFailed] = useState(false);
   const { data: url, isPending, isError } = useQuery(mediaPreviewOptions(media));
-  if (isPending) return <div role="status" className="flex aspect-video items-center justify-center bg-muted text-sm text-muted-foreground">Chargement de l’aperçu…</div>;
-  if (failed || isError || !url) return <p role="alert" className="bg-muted p-6 text-center text-sm text-muted-foreground">Impossible de charger ce média. Réessayez dans un instant.</p>;
-  if (media.type === 'webpage') return <WebpagePreview url={url} name={media.name} />;
-  return <div className="flex aspect-video items-center justify-center overflow-hidden rounded-md bg-muted">
+  if (isPending) return <div role="status" className="flex h-full items-center justify-center text-sm">Chargement de l’aperçu…</div>;
+  if (failed || isError || !url) return <p role="alert" className="flex h-full items-center justify-center p-6 text-center text-sm">Impossible de charger ce média. Réessayez dans un instant.</p>;
+  if (media.type === 'webpage') return <WebpagePreview url={url} name={media.name} screen />;
+  return <div className="flex h-full w-full items-center justify-center overflow-hidden">
     {media.type === 'image'
       ? <img src={url} alt={media.name} onError={() => setFailed(true)} className="h-full w-full object-contain" />
       : <video src={url} controls autoPlay muted playsInline onError={() => setFailed(true)} className="h-full w-full object-contain" />}

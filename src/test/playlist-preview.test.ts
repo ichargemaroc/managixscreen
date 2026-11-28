@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { buildPreviewSequence, nextPreviewIndex, previewTotalSeconds, previousPreviewIndex } from '@/lib/playlist-preview';
+import { buildPreviewSequence, nextPreviewIndex, previewTotalSeconds, previousPreviewIndex, previewScreenDimensions } from '@/lib/playlist-preview';
 import type { Media, PlaylistItem } from '@/lib/store';
 
 const image = { id: 'm1', name: 'photo.jpg', type: 'image', size: 10, duration: null, url: '', path: 'photo.jpg', createdAt: '' } as Media;
@@ -9,6 +9,16 @@ const item = (id: string, mediaId: string, duration: number, blockPlaylistId?: s
   ({ id, mediaId, duration, blockPlaylistId: blockPlaylistId ?? null });
 
 describe('preview sequence', () => {
+  it('uses a landscape viewport for 0° and 180° TV orientations', () => {
+    expect(previewScreenDimensions(0)).toEqual({ width: 1920, height: 1080 });
+    expect(previewScreenDimensions(180)).toEqual({ width: 1920, height: 1080 });
+  });
+
+  it('uses a portrait viewport for 90° and 270° TV orientations', () => {
+    expect(previewScreenDimensions(90)).toEqual({ width: 1080, height: 1920 });
+    expect(previewScreenDimensions(270)).toEqual({ width: 1080, height: 1920 });
+  });
+
   it('keeps the playlist order, copied blocks included', () => {
     const items = [item('a', 'm1', 10), item('b', 'm2', 25, 'pl1'), item('c', 'm2', 8, 'pl1')];
     const entries = buildPreviewSequence(items, [image, video]);

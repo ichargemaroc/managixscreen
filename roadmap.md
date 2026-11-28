@@ -288,4 +288,6 @@
 
 ## Colonnes de même largeur
 - [x] Donner la même largeur aux colonnes « Playlist par défaut » et « Ajouter des médias ».
-- [ ] Donner la même largeur aux colonnes « Playlist par défaut » et « Ajouter des médias ».
+
+## Aperçu au format TV
+- [x] Encadrer l’aperçu comme une TV et respecter l’orientation enregistrée ; paysage et portrait vérifiés avec une image réelle, sur fenêtre 951 × 536 et téléphone, sans déformation ni erreur. Réglages restaurés et données temporaires supprimées ; sept tests réussis.
