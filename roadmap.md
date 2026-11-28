@@ -272,3 +272,6 @@
 - [x] Session connectée : onglets, lien depuis une playlist, copie des en-têtes et téléchargement de 4 952 octets vérifiés ; téléphone sans débordement, 10 tests réussis et aucune erreur observée.
 - [x] Page d'accueil refaite (audit fonctionnalités + tarifs + inscription essai)
 - [ ] Paiement en ligne (Paddle recommandé) — en attente de l'accord de l'utilisateur
+
+## Disposition des blocs de la fiche TV
+- [x] Placer les filtres Tous/Images/Vidéos/Pages web au-dessus des deux blocs, et aligner « Playlist par défaut » et « Ajouter des médias » sur la même ligne.
