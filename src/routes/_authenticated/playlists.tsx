@@ -9,6 +9,7 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { MediaThumbnail } from "@/components/media-thumbnail";
 import { VideoThumbnail } from "@/components/video-thumbnail";
+import { MEDIA_DRAG_TYPE, readDraggedMedia } from '@/lib/media-drag';
 import { Checkbox } from "@/components/ui/checkbox";
 import { resolveAssignmentTargets, resolvePlaylistAudience, sameAssignmentSelection } from "@/lib/assignment-targets";
 import { PlaylistMusicPanel } from "@/components/screen-music-panel";
@@ -66,6 +67,7 @@ function Playlists() {
 function Editor({ playlist, onBack }: { playlist: Playlist; onBack: () => void }) {
   const { media, screens, groups, refresh } = useStore();
   const [drag, setDrag] = useState<number | null>(null);
+  const [mediaDropActive, setMediaDropActive] = useState(false);
   const audience = resolvePlaylistAudience(groups, screens, playlist.id);
   const assignedGroupIds = audience.groups.map((g) => g.id);
   const audienceScreenIds = [...audience.directScreens, ...audience.inheritedScreens].map((s) => s.id);
@@ -144,7 +146,7 @@ function Editor({ playlist, onBack }: { playlist: Playlist; onBack: () => void }
         </div>
         <TabsContent value="content">
       <div className="grid items-stretch gap-5 md:grid-cols-[minmax(0,2fr)_minmax(260px,1fr)] lg:gap-7">
-        <section aria-labelledby="playlist-order-heading" className="min-w-0 rounded-lg border border-border bg-card p-4 sm:p-5 lg:p-6">
+        <section aria-labelledby="playlist-order-heading" className={`min-w-0 rounded-lg border border-border p-4 transition-colors sm:p-5 lg:p-6 ${mediaDropActive ? 'bg-accent/30 ring-2 ring-primary' : 'bg-card'}`} onDragOver={(event) => { if (busy || !event.dataTransfer.types.includes(MEDIA_DRAG_TYPE)) return; event.preventDefault(); event.dataTransfer.dropEffect = 'copy'; setMediaDropActive(true); }} onDragLeave={(event) => { if (!event.currentTarget.contains(event.relatedTarget as Node | null)) setMediaDropActive(false); }} onDrop={(event) => { if (!event.dataTransfer.types.includes(MEDIA_DRAG_TYPE)) return; event.preventDefault(); setMediaDropActive(false); const id = readDraggedMedia(event.dataTransfer, media.map(m => m.id)); if (id) add(id); }}>
           <h2 id="playlist-order-heading" className="mb-5 text-lg font-semibold">Ordre de diffusion</h2>
           {items.length === 0 ? <p className="py-10 text-center text-sm text-muted-foreground">Ajoutez des médias depuis le panneau « Ajouter des médias ».</p> : (
             <ul className="space-y-3">
@@ -173,7 +175,7 @@ function Editor({ playlist, onBack }: { playlist: Playlist; onBack: () => void }
             {media.length === 0 ? <p className="text-sm text-muted-foreground">Importez d'abord des médias dans la Médiathèque.</p> : (
               <ul className="max-h-[36rem] space-y-2 overflow-y-auto">
                 {shown.length === 0 ? <li className="p-2 text-sm text-muted-foreground">Aucun média trouvé.</li> : shown.map((m) => (
-                  <li key={m.id}><Button variant="ghost" disabled={busy || items.some((it) => it.mediaId === m.id)} title={items.some((it) => it.mediaId === m.id) ? "Déjà dans la playlist" : m.name} onClick={() => add(m.id)} className="flex min-h-20 h-auto w-full items-center gap-3 rounded-md p-2 text-left text-sm hover:bg-muted disabled:opacity-60 lg:text-base">
+                  <li key={m.id} draggable={!busy && !items.some(it => it.mediaId === m.id)} onDragStart={(event) => { if (busy || items.some(it => it.mediaId === m.id)) { event.preventDefault(); return; } event.dataTransfer.setData(MEDIA_DRAG_TYPE, m.id); event.dataTransfer.effectAllowed = 'copy'; }} onDragEnd={() => setMediaDropActive(false)}><Button variant="ghost" disabled={busy || items.some((it) => it.mediaId === m.id)} title={items.some((it) => it.mediaId === m.id) ? "Déjà dans la playlist" : m.name} onClick={() => add(m.id)} className="flex min-h-20 h-auto w-full cursor-grab items-center gap-3 rounded-md p-2 text-left text-sm hover:bg-muted active:cursor-grabbing disabled:opacity-60 lg:text-base">
                     <div className="flex h-[52px] w-20 shrink-0 items-center justify-center overflow-hidden rounded bg-muted">
                       {m.type === 'webpage' ? <Globe className="size-5 text-primary" /> : m.type === "image" ? <MediaThumbnail media={m} compact /> : <VideoThumbnail media={m} />}
                     </div>

@@ -23,6 +23,7 @@ import { PlaylistItemSettingsDialog, type ItemSettingMode } from '@/components/p
 import { SLIDE_TRANSITION_LABELS } from '@/lib/slide-transition';
 import { ScreenPowerButtons, ScreenPowerSchedule } from '@/components/screen-power';
 import { PlayerInfoSheet } from '@/components/player-info-sheet';
+import { MEDIA_DRAG_TYPE, readDraggedMedia } from '@/lib/media-drag';
 
 export const Route = createFileRoute("/_authenticated/screens_/$screenId")({
   head: () => ({ meta: [
@@ -91,6 +92,7 @@ function Details({ screen }: { screen: Screen }) {
     finally { setBusy(false); }
   };
   const [mediaQuery, setMediaQuery] = useState("");
+  const [mediaDropActive, setMediaDropActive] = useState(false);
   const [mediaKind, setMediaKind] = useState<"all" | "image" | "video" | "webpage">("all");
   const shownMedia = media.filter((m) => (mediaKind === "all" || m.type === mediaKind) && m.name.toLowerCase().includes(mediaQuery.trim().toLowerCase()));
   const addMedia = async (mediaId: string) => {
@@ -126,8 +128,8 @@ function Details({ screen }: { screen: Screen }) {
         <TabsTrigger value="access"><ShieldOff className="mr-2 size-4" />Accès</TabsTrigger>
       </TabsList></div>
       <TabsContent value="content" className="py-6">
-        <div className="grid gap-8 lg:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)]">
-          <section className="min-w-0"><div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3"><div className="min-w-0"><h2 className="text-lg font-semibold">Playlist par défaut</h2><p className="mt-1 truncate text-sm text-muted-foreground">{assignedPlaylist?.name ?? "Aucune playlist affectée"}</p></div><Button asChild variant="outline" size="sm"><Link to="/playlists"><ExternalLink className="size-4" />Playlists</Link></Button></div>
+        <div className="grid gap-8 md:grid-cols-[minmax(0,1.4fr)_minmax(260px,1fr)]">
+          <section aria-label="Playlist par défaut" className={`min-w-0 rounded-lg transition-colors ${mediaDropActive ? 'bg-accent/30 ring-2 ring-primary' : ''}`} onDragOver={(event) => { if (!assignedPlaylist || busy || !event.dataTransfer.types.includes(MEDIA_DRAG_TYPE)) return; event.preventDefault(); event.dataTransfer.dropEffect = 'copy'; setMediaDropActive(true); }} onDragLeave={(event) => { if (!event.currentTarget.contains(event.relatedTarget as Node | null)) setMediaDropActive(false); }} onDrop={(event) => { if (!event.dataTransfer.types.includes(MEDIA_DRAG_TYPE)) return; event.preventDefault(); setMediaDropActive(false); const id = readDraggedMedia(event.dataTransfer, media.map(m => m.id)); if (id) void addMedia(id); }}><div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3"><div className="min-w-0"><h2 className="text-lg font-semibold">Playlist par défaut</h2><p className="mt-1 truncate text-sm text-muted-foreground">{assignedPlaylist?.name ?? "Aucune playlist affectée"}</p></div><Button asChild variant="outline" size="sm"><Link to="/playlists"><ExternalLink className="size-4" />Playlists</Link></Button></div>
           {assignedPlaylist?.items.length ? <ol className="mt-5 divide-y divide-border border-y border-border">{assignedPlaylist.items.map((item, index) => {
             const file = media.find((m) => m.id === item.mediaId);
             const Icon = file?.type === "video" ? Film : file?.type === "webpage" ? Globe : ImageIcon;
@@ -139,7 +141,7 @@ function Details({ screen }: { screen: Screen }) {
             <Input className="mb-2" placeholder="Rechercher…" aria-label="Rechercher un média" value={mediaQuery} onChange={(e) => setMediaQuery(e.target.value)} />
             <div className="mb-3 flex flex-wrap gap-1">{(["all", "image", "video", "webpage"] as const).map((t) => <Button key={t} size="sm" variant={mediaKind === t ? "default" : "outline"} className="h-7 px-2 text-xs" onClick={() => setMediaKind(t)}>{t === "all" ? "Tous" : t === "image" ? "Images" : t === "video" ? "Vidéos" : "Pages web"}</Button>)}</div>
             {media.length === 0 ? <p className="text-sm text-muted-foreground">Importez d’abord des médias dans la Médiathèque.</p> : <ul className="max-h-[28rem] space-y-1 overflow-y-auto">
-              {shownMedia.length === 0 ? <li className="p-2 text-sm text-muted-foreground">Aucun média trouvé.</li> : shownMedia.map((m) => { const inItem = assignedPlaylist.items.find((it) => it.mediaId === m.id); return <li key={m.id} className="grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-2 rounded-md p-2 text-sm">
+              {shownMedia.length === 0 ? <li className="p-2 text-sm text-muted-foreground">Aucun média trouvé.</li> : shownMedia.map((m) => { const inItem = assignedPlaylist.items.find((it) => it.mediaId === m.id); return <li key={m.id} draggable={!busy && !inItem} onDragStart={(event) => { if (busy || inItem) { event.preventDefault(); return; } event.dataTransfer.setData(MEDIA_DRAG_TYPE, m.id); event.dataTransfer.effectAllowed = 'copy'; }} onDragEnd={() => setMediaDropActive(false)} className={`grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-2 rounded-md p-2 text-sm ${!busy && !inItem ? 'cursor-grab active:cursor-grabbing' : ''}`}>
                 <div className="flex h-10 w-16 shrink-0 items-center justify-center overflow-hidden rounded bg-muted"><MediaThumbnail media={m} /></div>
                 <span className={`min-w-0 truncate ${inItem ? "text-muted-foreground" : ""}`}>{m.name}</span>
                 {inItem ? <Button size="icon" variant="ghost" className="size-8 text-destructive" disabled={busy} aria-label={`Retirer ${m.name} de la playlist`} title="Retirer de la playlist" onClick={() => setItemAction({ itemId: inItem.id, action: 'remove' })}><Minus className="size-4" /></Button>
