@@ -22,6 +22,7 @@ import { changePlaylistItem, duplicatePlaylistItem } from '@/lib/playlist-item-a
 import { PlaylistItemSettingsDialog, type ItemSettingMode } from '@/components/playlist-item-settings-dialog';
 import { SLIDE_TRANSITION_LABELS } from '@/lib/slide-transition';
 import { ScreenPowerButtons, ScreenPowerSchedule } from '@/components/screen-power';
+import { PlayerInfoSheet } from '@/components/player-info-sheet';
 
 export const Route = createFileRoute("/_authenticated/screens_/$screenId")({
   head: () => ({ meta: [
@@ -97,7 +98,7 @@ function Details({ screen }: { screen: Screen }) {
     <header className="grid grid-cols-[minmax(0,1fr)_auto] items-start gap-4 border-b border-border pb-6 sm:flex sm:flex-wrap sm:items-center sm:justify-between">
       <div className="flex min-w-0 items-center gap-4">
         <div className="hidden aspect-video w-28 shrink-0 items-center justify-center rounded-md border border-border bg-secondary text-accent-foreground sm:flex"><Monitor className="size-12" strokeWidth={1.25} /></div>
-        <div className="min-w-0"><h1 className="break-words font-display text-2xl font-semibold">{screen.name}</h1><p className="mt-1 text-sm text-muted-foreground">{screen.revoked ? "Accès révoqué" : screen.deviceId ? "Appareil jumelé" : "En attente de jumelage"}</p>{screen.location && <p className="mt-2 flex min-w-0 items-center gap-1 text-sm text-muted-foreground"><MapPin className="size-3.5 shrink-0" /><span className="truncate">{screen.location}</span></p>}</div>
+        <div className="min-w-0"><h1 className="break-words font-display text-2xl font-semibold">{screen.name}</h1><p className="mt-1 text-sm text-muted-foreground">{screen.revoked ? "Accès révoqué" : screen.deviceId ? "Appareil jumelé" : "En attente de jumelage"}</p>{screen.location && <p className="mt-2 flex min-w-0 items-center gap-1 text-sm text-muted-foreground"><MapPin className="size-3.5 shrink-0" /><span className="truncate">{screen.location}</span></p>}<div className="mt-1"><PlayerInfoSheet screen={screen} /></div></div>
       </div>
       <div className="flex shrink-0 flex-col items-end gap-2"><StatusBadge status={screen.status} /><ScreenPowerButtons screen={screen} onChange={refresh} /><span className="text-xs text-muted-foreground">{(screen.displayRotation ?? 0) % 180 === 0 ? "Paysage" : "Portrait"} · {screen.displayRotation ?? 0}°</span><Button variant="ghost" size="sm" onClick={refresh} aria-label="Actualiser la TV"><RefreshCw className="size-4" /><span className="hidden sm:inline">Actualiser</span></Button></div>
     </header>
