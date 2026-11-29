@@ -1,11 +1,10 @@
 import { createFileRoute, useNavigate, Link } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
-import { LogOut } from "lucide-react";
+import { LogOut, Save, User, Users, Building2 } from "lucide-react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { PageHeader } from "@/components/app-shell";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Button } from "@/components/ui/button";
@@ -67,27 +66,36 @@ function SettingsPage() {
   }
 
   return (
-    <div className="mx-auto max-w-3xl">
+    <div className="mx-auto max-w-7xl min-w-0">
       <PageHeader title="Paramètres" description="Profil, équipe et compte." />
-      <Tabs defaultValue="profile">
-        <TabsList><TabsTrigger value="profile">Profil</TabsTrigger><TabsTrigger value="users">Utilisateurs</TabsTrigger><TabsTrigger value="account">Compte</TabsTrigger></TabsList>
-        <TabsContent value="profile"><Card><CardHeader><CardTitle>Profil</CardTitle><CardDescription>Vos informations personnelles.</CardDescription></CardHeader>
-          <CardContent className="space-y-4">
-            <div className="space-y-2"><Label>Nom complet</Label><Input value={fullName} onChange={(e) => setFullName(e.target.value)} placeholder="Votre nom" /></div>
-            <div className="space-y-2"><Label>E-mail</Label><Input type="email" value={email} disabled /></div>
-            <Button onClick={() => void save()} disabled={saving}>Enregistrer</Button>
-          </CardContent></Card></TabsContent>
-        <TabsContent value="users"><Card><CardHeader><CardTitle>Équipe</CardTitle><CardDescription>Collaborateurs, invitations et propositions de contenus.</CardDescription></CardHeader>
-          <CardContent><Button asChild><Link to="/team">Gérer l’équipe</Link></Button></CardContent></Card></TabsContent>
-        <TabsContent value="account"><Card><CardHeader><CardTitle>Compte</CardTitle><CardDescription>Nom de l'organisation et fuseau horaire.</CardDescription></CardHeader>
-          <CardContent className="space-y-4">
-            <div className="space-y-2"><Label>Organisation</Label><Input value={org} onChange={(e) => setOrg(e.target.value)} placeholder="Nom de votre entreprise" /></div>
-            <div className="space-y-2"><Label>Fuseau horaire</Label><Input value={Intl.DateTimeFormat().resolvedOptions().timeZone} disabled readOnly /></div>
-            <Button onClick={() => void save()} disabled={saving}>Enregistrer</Button>
-            <div className="border-t pt-4">
-              <Button variant="outline" className="text-destructive" onClick={() => void signOut()}><LogOut /> Se déconnecter</Button>
-            </div>
-          </CardContent></Card></TabsContent>
+      <Tabs defaultValue="profile" className="min-w-0">
+        <div className="overflow-x-auto border-b border-border"><TabsList className="console-content-tabs" aria-label="Sections des paramètres">
+          <TabsTrigger value="profile"><User className="mr-2 size-4" />Profil</TabsTrigger>
+          <TabsTrigger value="users"><Users className="mr-2 size-4" />Utilisateurs</TabsTrigger>
+          <TabsTrigger value="account"><Building2 className="mr-2 size-4" />Compte</TabsTrigger>
+        </TabsList></div>
+        <TabsContent value="profile" className="py-6">
+          <section className="max-w-xl space-y-4"><h2 className="text-lg font-semibold">Profil</h2><p className="text-sm text-muted-foreground">Vos informations personnelles.</p>
+            <div className="space-y-2"><Label htmlFor="settings-name">Nom complet</Label><Input id="settings-name" value={fullName} onChange={(e) => setFullName(e.target.value)} placeholder="Votre nom" /></div>
+            <div className="space-y-2"><Label htmlFor="settings-email">E-mail</Label><Input id="settings-email" type="email" value={email} disabled /></div>
+          </section>
+          <div className="mt-6 flex justify-end border-t border-border pt-4"><Button onClick={() => void save()} disabled={saving}><Save />{saving ? "Enregistrement…" : "Enregistrer"}</Button></div>
+        </TabsContent>
+        <TabsContent value="users" className="py-6">
+          <div className="grid grid-cols-1 items-center gap-4 sm:grid-cols-[minmax(0,1fr)_auto]"><div className="min-w-0"><h2 className="text-lg font-semibold">Équipe</h2><p className="mt-1 text-sm text-muted-foreground">Collaborateurs, invitations et propositions de contenus.</p></div><Button asChild><Link to="/team"><Users />Gérer l’équipe</Link></Button></div>
+        </TabsContent>
+        <TabsContent value="account" className="py-6">
+          <div className="grid gap-8 lg:grid-cols-2">
+            <section className="min-w-0 space-y-4"><h2 className="text-lg font-semibold">Organisation</h2>
+              <div className="space-y-2"><Label htmlFor="settings-org">Nom de l’organisation</Label><Input id="settings-org" value={org} onChange={(e) => setOrg(e.target.value)} placeholder="Nom de votre entreprise" /></div>
+            </section>
+            <section className="min-w-0 space-y-4 lg:border-l lg:border-border lg:pl-8"><h2 className="text-lg font-semibold">Région</h2>
+              <div className="space-y-2"><Label htmlFor="settings-tz">Fuseau horaire</Label><Input id="settings-tz" value={Intl.DateTimeFormat().resolvedOptions().timeZone} disabled readOnly /></div>
+            </section>
+          </div>
+          <div className="mt-6 flex justify-end border-t border-border pt-4"><Button onClick={() => void save()} disabled={saving}><Save />{saving ? "Enregistrement…" : "Enregistrer"}</Button></div>
+          <div className="mt-8 grid grid-cols-1 items-center gap-4 border-t border-border pt-8 sm:grid-cols-[minmax(0,1fr)_auto]"><div className="min-w-0"><h3 className="font-medium">Session</h3><p className="mt-1 text-sm text-muted-foreground">Vous restez connecté jusqu’à votre déconnexion.</p></div><Button variant="outline" className="text-destructive" onClick={() => void signOut()}><LogOut /> Se déconnecter</Button></div>
+        </TabsContent>
       </Tabs>
     </div>
   );
