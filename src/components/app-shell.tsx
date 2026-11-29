@@ -219,17 +219,16 @@ export function AppShell({ children }: { children: ReactNode }) {
   return (
     <SidebarProvider open={menuOpen} onOpenChange={setMenuPinned} className="console-shell bg-sidebar pt-20">
       <header className="fixed inset-x-0 top-0 z-20 flex h-20 items-center justify-between bg-sidebar text-sidebar-foreground pr-5 md:pr-8">
-        {/* The wordmark leads and the colourful mark sits to its right, over the icon
-            column: 12px while the rail is folded, 27px once it is unfolded. The menu
-            toggle follows the logo so both live in the same left cluster. */}
+        {/* The mark stays on the navigation icon axis; the name follows only
+            while the desktop menu is expanded. */}
         <div className="flex items-center gap-2">
           <Link
             to="/"
-            className={`flex items-center gap-3 pl-5 transition-[padding] duration-200 ${menuOpen ? "md:pl-[27px]" : "md:pl-3"}`}
+            className={`flex items-center pl-6 transition-[padding,gap] duration-200 motion-reduce:transition-none ${menuOpen ? "md:gap-3 md:pl-[27px]" : "md:gap-0 md:pl-3"}`}
             aria-label="ScreenFlow — Tableau de bord"
           >
-            <span className="font-display text-xl font-medium text-sidebar-foreground">ScreenFlow</span>
             <img src={markAsset.url} alt="" className="size-8 shrink-0" />
+            <span aria-hidden={!menuOpen} className={`hidden overflow-hidden whitespace-nowrap font-display text-xl font-medium text-sidebar-foreground transition-[width,opacity] duration-200 motion-reduce:transition-none md:block ${menuOpen ? "w-28 opacity-100" : "w-0 opacity-0"}`}>ScreenFlow</span>
           </Link>
           <SidebarTrigger aria-label="Ouvrir ou fermer le menu" title="Ouvrir ou fermer le menu" className="size-10" />
         </div>
@@ -243,8 +242,8 @@ export function AppShell({ children }: { children: ReactNode }) {
         onPointerLeave={(event) => { if (event.pointerType === "mouse") setMenuHovered(false); }}>
         <SidebarHeader className="md:hidden">
           <div className="flex h-16 items-center gap-3 px-3">
-            <span className="font-display text-xl font-medium text-sidebar-foreground group-data-[collapsible=icon]:hidden">ScreenFlow</span>
             <img src={markAsset.url} alt="" className="size-8 shrink-0" />
+            <span className="font-display text-xl font-medium text-sidebar-foreground group-data-[collapsible=icon]:hidden">ScreenFlow</span>
           </div>
         </SidebarHeader>
         <SidebarContent>
