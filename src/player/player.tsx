@@ -25,6 +25,7 @@ import { isStandby, powerSchema } from '@/lib/screen-power';
 import { readDeviceStorage } from './device-storage';
 import { itemIsActive } from '@/lib/playlist-item-settings';
 import { PlayerImageOverlay } from './image-overlay';
+import { syncFailureCode, syncFailureMessage } from './media-download';
 
 const WEBPAGE_FAILURE_DISPLAY_MS = 5000;
 
@@ -176,7 +177,7 @@ export function TVPlayer() {
           // A telemetry outage must not prevent fetching an updated assigned playlist.
           if (e instanceof DeviceApiError && e.status === 401) throw e;
         }
-        try { await sync(identity); } catch (e) { if (e instanceof DeviceApiError && e.status === 401) throw e; setProgress(""); setError("Synchronisation interrompue ; contenu local conservé."); }
+        try { await sync(identity); } catch (e) { if (e instanceof DeviceApiError && e.status === 401) throw e; setProgress(""); setError(syncFailureMessage(e)); }
 
       } catch (e) {
         if (e instanceof DeviceApiError && e.status === 401) {
@@ -228,7 +229,7 @@ export function TVPlayer() {
               if (command.command === "update_apk") await installApkUpdate(command.payload);
               restart = command.command === "restart_player";
               receipt = restart ? { status: "completed", restartPending: true } : { status: "completed" };
-            } catch (e) { receipt = { status: "failed", error: command.command === "update_apk" && e instanceof Error ? e.message.slice(0, 200) : "L’opération du lecteur a échoué." }; }
+            } catch (e) { receipt = { status: "failed", error: command.command === "update_apk" && e instanceof Error ? e.message.slice(0, 200) : command.command === "refresh_content" || command.command === "reload_playlist" || command.command === "clear_cache" ? syncFailureCode(e) : "L’opération du lecteur a échoué." }; }
             await saveReceipt(command.id, receipt);
           }
           if (restart) { window.location.reload(); return; }
@@ -349,7 +350,7 @@ export function TVPlayer() {
     {phase === 'playing' && !content?.wall && tickerVisible(playlistTicker) && <PlayerTicker ticker={playlistTicker} cycle={cycle} />}
     {phase === 'playing' && content && !positionTest && <PlayerImageOverlay content={content} native={nativePlayer} />}
     </div>
-    {phase === "playing" && (source || content?.layout) && controls && <div className="tv-controls"><span>{online ? <Wifi /> : <WifiOff />}{content?.layout?.name ?? content?.playlist?.name}{!content?.layout && ` · ${index + 1}/${items.length}`}{progress && ` · ${progress}`}</span><div><Button disabled={Boolean(content?.wall)} variant="ghost" size="icon" aria-label={paused || playbackBlocked ? "Lecture" : "Pause"} onClick={togglePlayback}>{paused || playbackBlocked ? <Play /> : <Pause />}</Button><Button disabled={Boolean(content?.wall || content?.layout)} variant="ghost" size="icon" aria-label="Média suivant" onClick={() => setIndex((value) => nextItem(value, items.length))}><ChevronRight /></Button><Button variant="ghost" size="icon" aria-label="Synchroniser" disabled={busy.current || !identity || !online} onClick={() => { if (identity && !busy.current) { busy.current = true; void sync(identity).catch(() => setError("Synchronisation indisponible.")).finally(() => { busy.current = false; }); } }}><RefreshCw /></Button><Button variant="ghost" size="icon" aria-label="Plein écran" onClick={() => void enterPlayerMode()}><Maximize /></Button></div>{error && <p role="alert">{error}</p>}</div>}
+    {phase === "playing" && (source || content?.layout) && controls && <div className="tv-controls"><span>{online ? <Wifi /> : <WifiOff />}{content?.layout?.name ?? content?.playlist?.name}{!content?.layout && ` · ${index + 1}/${items.length}`}{progress && ` · ${progress}`}</span><div><Button disabled={Boolean(content?.wall)} variant="ghost" size="icon" aria-label={paused || playbackBlocked ? "Lecture" : "Pause"} onClick={togglePlayback}>{paused || playbackBlocked ? <Play /> : <Pause />}</Button><Button disabled={Boolean(content?.wall || content?.layout)} variant="ghost" size="icon" aria-label="Média suivant" onClick={() => setIndex((value) => nextItem(value, items.length))}><ChevronRight /></Button><Button variant="ghost" size="icon" aria-label="Synchroniser" disabled={busy.current || !identity || !online} onClick={() => { if (identity && !busy.current) { busy.current = true; void sync(identity).catch(error => setError(syncFailureMessage(error))).finally(() => { busy.current = false; }); } }}><RefreshCw /></Button><Button variant="ghost" size="icon" aria-label="Plein écran" onClick={() => void enterPlayerMode()}><Maximize /></Button></div>{error && <p role="alert">{error}</p>}</div>}
     {phase === "playing" && (source || content?.layout) && !controls && <Button className="tv-menu" variant="ghost" size="icon" aria-label="Commandes de lecture" onClick={() => setControls(true)}><Settings2 /></Button>}
     {positionTest && <div className="tv-display" data-rotation={content?.display_rotation ?? 0}><PositionStage test={positionTest} now={now} /></div>}
   </main>;

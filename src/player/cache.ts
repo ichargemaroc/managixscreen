@@ -2,6 +2,7 @@ import { cacheKey, legacyCacheKey, contentSchema, contentItems, type Content, ty
 import { deviceEntitlementSchema } from '@/lib/billing';
 import type { z } from 'zod';
 import { musicCacheKey } from '@/lib/background-music';
+import { downloadMediaBlob } from './media-download';
 
 // IndexedDB is shared by the browser route and the bundled Android WebView.
 const dbName = "screenflow-player-v1";
@@ -60,10 +61,7 @@ async function storeContent(content: Content, progress: (done: number, total: nu
           if (!await read<Blob>("media", cacheKey(content, item))) await write("media", cacheKey(content, item), stored);
         } else {
           if (!item.media.download_url) throw new Error('URL du média manquante.');
-          const response = await fetch(item.media.download_url, { signal: AbortSignal.timeout(120000) });
-          if (!response.ok) throw new Error("Un média n’a pas pu être téléchargé.");
-          const blob = await response.blob();
-          if (!blob.size) throw new Error("Média vide.");
+          const blob = await downloadMediaBlob(item.media.download_url);
           await write("media", cacheKey(content, item), blob);
         }
       }
@@ -72,10 +70,7 @@ async function storeContent(content: Content, progress: (done: number, total: nu
   };
   await Promise.all(Array.from({ length: Math.min(3, items.length) }, worker));
   if (content.background_music && !await cachedMusic(content)) {
-    const response = await fetch(content.background_music.download_url, { signal: AbortSignal.timeout(120000) });
-    if (!response.ok) throw new Error('La musique n’a pas pu être téléchargée.');
-    const blob = await response.blob();
-    if (!blob.size) throw new Error('Musique vide.');
+    const blob = await downloadMediaBlob(content.background_music.download_url);
     await write('media', musicCacheKey(content.background_music), blob);
   }
   await write("state", "manifest", content);
