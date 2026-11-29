@@ -1,12 +1,13 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
-import { ListVideo, Plus, GripVertical, Trash2, ArrowLeft, Globe, Users, MonitorPlay, Settings2, Check } from "lucide-react";
+import { ListVideo, Plus, GripVertical, Trash2, ArrowLeft, Globe, Users, MonitorPlay, Settings2, Check, Save } from "lucide-react";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { toast } from "sonner";
 import { PageHeader, EmptyState } from "@/components/app-shell";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
 import { MediaThumbnail } from "@/components/media-thumbnail";
 import { VideoThumbnail } from "@/components/video-thumbnail";
 import { MEDIA_DRAG_TYPE, readDraggedMedia } from '@/lib/media-drag';
@@ -131,21 +132,28 @@ function Editor({ playlist, onBack }: { playlist: Playlist; onBack: () => void }
   };
   return (
     <div className="mx-auto max-w-7xl">
-      <Button variant="ghost" size="sm" className="mb-4" onClick={onBack}><ArrowLeft /> Playlists</Button>
-      <div className="mb-6 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-        <div className="min-w-0 flex-1 space-y-1"><Input className="max-w-md font-display text-xl font-semibold" aria-label="Nom de la playlist" value={name} onChange={(e) => setName(e.target.value)} /><p className="text-xs text-muted-foreground">{items.length} élément(s) · {formatDuration(items.reduce((a, i) => a + i.duration, 0))} · {audienceScreenIds.length} TV</p></div>
-        <Button variant="outline" className="text-destructive" onClick={() => void remove()}><Trash2 /> Supprimer</Button>
+      <Button variant="ghost" className="mb-4" onClick={onBack}><ArrowLeft /> Playlists</Button>
+      <header className="grid grid-cols-[minmax(0,1fr)_auto] items-start gap-4 border-b border-border pb-6 sm:flex sm:flex-wrap sm:items-center sm:justify-between">
+        <div className="flex min-w-0 items-center gap-4">
+          <div className="hidden aspect-video w-28 shrink-0 items-center justify-center rounded-md border border-border bg-secondary text-accent-foreground sm:flex"><ListVideo className="size-12" strokeWidth={1.25} /></div>
+          <div className="min-w-0"><h1 className="break-words font-display text-2xl font-semibold">{playlist.name}</h1><p className="mt-1 text-sm text-muted-foreground">{playlist.description || "Playlist partagée"}</p></div>
+        </div>
+        <div className="flex shrink-0 flex-col items-end gap-2"><span className="text-xs text-muted-foreground">{items.length} élément(s) · {formatDuration(items.reduce((a, i) => a + i.duration, 0))}</span></div>
+      </header>
+      <div className="grid grid-cols-1 gap-4 border-b border-border py-5 sm:grid-cols-3">
+        <div className="min-w-0"><p className="text-xs text-muted-foreground">Durée totale</p><p className="mt-1 text-sm font-medium">{formatDuration(items.reduce((a, i) => a + i.duration, 0))}</p></div>
+        <div className="min-w-0"><p className="text-xs text-muted-foreground">Groupes</p><p className="mt-1 truncate text-sm font-medium">{audience.groups.length ? audience.groups.map((g) => g.name).join(", ") : "Aucun groupe"}</p></div>
+        <div className="min-w-0"><p className="text-xs text-muted-foreground">TV diffusant la playlist</p><p className="mt-1 text-sm font-medium">{audienceScreenIds.length} TV</p></div>
       </div>
-      <div className="mb-6 flex flex-col gap-3 sm:flex-row"><Input aria-label="Description de la playlist" placeholder="Description" value={description} onChange={(e) => setDescription(e.target.value)} /><Button disabled={!name.trim()} onClick={async () => { try { await renamePlaylist(playlist.id, name.trim(), description); refresh(); toast.success("Playlist enregistrée"); } catch { toast.error("L’enregistrement a échoué"); } }}>Enregistrer</Button></div>
-      <Tabs defaultValue="content">
-        <div className="mb-6 overflow-x-auto border-b border-border">
+      <Tabs defaultValue="content" className="min-w-0">
+        <div className="overflow-x-auto border-b border-border">
         <TabsList className="console-content-tabs" aria-label="Sections de la playlist">
           <TabsTrigger value="content"><ListVideo className="mr-2 size-4" /> Contenu</TabsTrigger>
           <TabsTrigger value="diffusion"><MonitorPlay className="mr-2 size-4" /> Diffusion <span className="ml-1 rounded-full bg-background/70 px-1.5 text-xs">{audienceScreenIds.length}</span></TabsTrigger>
           <TabsTrigger value="settings"><Settings2 className="mr-2 size-4" /> Paramètres</TabsTrigger>
         </TabsList>
         </div>
-        <TabsContent value="content">
+        <TabsContent value="content" className="py-6">
       <div className="grid items-stretch gap-5 md:grid-cols-[minmax(0,2fr)_minmax(260px,1fr)] lg:gap-7">
         <section aria-labelledby="playlist-order-heading" className={`min-w-0 rounded-lg border border-border p-4 transition-colors sm:p-5 lg:p-6 ${mediaDropActive ? 'bg-accent/30 ring-2 ring-primary' : 'bg-card'}`} onDragOver={(event) => { if (busy || !event.dataTransfer.types.includes(MEDIA_DRAG_TYPE)) return; event.preventDefault(); event.dataTransfer.dropEffect = 'copy'; setMediaDropActive(true); }} onDragLeave={(event) => { if (!event.currentTarget.contains(event.relatedTarget as Node | null)) setMediaDropActive(false); }} onDrop={(event) => { if (!event.dataTransfer.types.includes(MEDIA_DRAG_TYPE)) return; event.preventDefault(); setMediaDropActive(false); const id = readDraggedMedia(event.dataTransfer, media.map(m => m.id)); if (id) add(id); }}>
           <h2 id="playlist-order-heading" className="mb-5 text-lg font-semibold">Ordre de diffusion</h2>
@@ -196,10 +204,10 @@ function Editor({ playlist, onBack }: { playlist: Playlist; onBack: () => void }
         </section>
       </div>
         </TabsContent>
-        <TabsContent value="diffusion">
-          <div className="grid gap-6 lg:grid-cols-2">
-          <Card><CardContent className="space-y-3 p-4">
-            <h2 className="text-sm font-semibold">Affectation</h2>
+        <TabsContent value="diffusion" className="py-6">
+          <div className="grid gap-8 lg:grid-cols-2">
+          <section className="min-w-0 space-y-3">
+            <h2 className="text-lg font-semibold">Affectation</h2>
             {groups.length > 0 && <div className="space-y-2"><p className="text-xs font-medium text-muted-foreground">Groupes</p>
               {groups.map((g) => <label key={g.id} className="flex items-center gap-2 text-sm"><Checkbox disabled={assigning} checked={pickedGroups.includes(g.id)} onCheckedChange={(v) => { setAssignmentDirty(true); setPickedGroups((l) => toggle(l, g.id, v === true)); }} /><span className="truncate">{g.name}</span></label>)}
             </div>}
@@ -209,10 +217,10 @@ function Editor({ playlist, onBack }: { playlist: Playlist; onBack: () => void }
             <p className="text-xs text-muted-foreground">{selectedCount} TV sélectionnée(s)</p>
             <Button className="w-full" disabled={assigning || !assignmentChanged} onClick={() => { void assign().catch((error) => toast.error(error instanceof Error ? error.message : "L’affectation a échoué")); }}>{assigning ? 'Enregistrement…' : 'Enregistrer l’affectation'}</Button>
             {assignmentChanged && <Button variant="ghost" className="w-full" disabled={assigning} onClick={() => { setPickedGroups(assignedGroupIds); setPickedScreens(assignedScreenIds); setAssignmentDirty(false); }}>Annuler les modifications</Button>}
-          </CardContent></Card>
-          <Card><CardContent className="space-y-3 p-4">
+          </section>
+          <section className="min-w-0 space-y-3 lg:border-l lg:border-border lg:pl-8">
             <div className="flex items-center gap-2">
-              <h2 className="text-sm font-semibold">Diffusée sur</h2>
+              <h2 className="text-lg font-semibold">Diffusée sur</h2>
               <span className="rounded-full bg-muted px-2 py-0.5 text-xs text-muted-foreground">{audienceScreenIds.length} TV</span>
             </div>
             {audienceScreenIds.length === 0 && audience.groups.length === 0 ? (
@@ -244,13 +252,18 @@ function Editor({ playlist, onBack }: { playlist: Playlist; onBack: () => void }
                 </div>}
               </>
             )}
-          </CardContent></Card>
+          </section>
           </div>
         </TabsContent>
-        <TabsContent value="settings">
-          <div className="grid gap-6 lg:grid-cols-2">
-            <Card><CardContent className="p-4">
-              <h2 className="mb-3 text-sm font-semibold">Animation entre les diapositives</h2>
+        <TabsContent value="settings" className="py-6">
+          <div className="grid gap-8 lg:grid-cols-2">
+            <section className="min-w-0 space-y-4"><h2 className="text-lg font-semibold">Identité</h2>
+              <div className="space-y-2"><Label htmlFor="playlist-name">Nom</Label><Input id="playlist-name" maxLength={120} value={name} onChange={(e) => setName(e.target.value)} /></div>
+              <div className="space-y-2"><Label htmlFor="playlist-description">Description</Label><Input id="playlist-description" placeholder="Description" value={description} onChange={(e) => setDescription(e.target.value)} /></div>
+              <div className="flex justify-end gap-3"><Button type="button" variant="outline" disabled={name === playlist.name && description === playlist.description} onClick={() => { setName(playlist.name); setDescription(playlist.description); }}>Annuler</Button><Button disabled={!name.trim() || (name === playlist.name && description === playlist.description)} onClick={async () => { try { await renamePlaylist(playlist.id, name.trim(), description); refresh(); toast.success("Playlist enregistrée"); } catch { toast.error("L’enregistrement a échoué"); } }}><Save />Enregistrer</Button></div>
+            </section>
+            <section className="min-w-0 lg:border-l lg:border-border lg:pl-8">
+              <h2 className="mb-3 text-lg font-semibold">Animation entre les diapositives</h2>
       <section className="flex flex-col gap-3 sm:flex-row sm:items-end">
         <div className="min-w-0 flex-1 sm:max-w-md"><SlideTransitionSelect value={transition} onChange={setTransition} disabled={savingTransition} /></div>
         <Button variant="outline" disabled={savingTransition || transition === (playlist.slideTransition ?? 'default')} onClick={async () => {
@@ -260,9 +273,12 @@ function Editor({ playlist, onBack }: { playlist: Playlist; onBack: () => void }
           finally { setSavingTransition(false); }
         }}>{savingTransition ? 'Enregistrement…' : 'Enregistrer l’animation'}</Button>
       </section>
-            </CardContent></Card>
-          <Card><CardContent className="p-4 [&>section]:mt-0 [&>section]:border-t-0 [&>section]:pt-0"><PlaylistMusicPanel playlistId={playlist.id} /></CardContent></Card>
-          <Card className="lg:col-span-2"><CardContent className="p-4"><PlaylistTickerPanel key={playlist.id} playlistId={playlist.id} initial={playlist.ticker ?? DEFAULT_TICKER} onSaved={refresh} /></CardContent></Card>
+            </section>
+          </div>
+          <div className="mt-8 space-y-8 border-t border-border pt-8 [&>div>section]:mt-0 [&>div>section]:border-t-0 [&>div>section]:pt-0">
+            <div><PlaylistMusicPanel playlistId={playlist.id} /></div>
+            <div className="border-t border-border pt-8"><PlaylistTickerPanel key={playlist.id} playlistId={playlist.id} initial={playlist.ticker ?? DEFAULT_TICKER} onSaved={refresh} /></div>
+            <div className="grid grid-cols-1 items-center gap-4 border-t border-border pt-8 sm:grid-cols-[minmax(0,1fr)_auto]"><div className="min-w-0"><h3 className="font-medium text-destructive">Supprimer la playlist</h3><p className="mt-1 text-sm text-muted-foreground">Les médias restent dans la médiathèque.</p></div><Button variant="outline" className="text-destructive" onClick={() => { if (window.confirm("Supprimer cette playlist ?")) void remove(); }}><Trash2 /> Supprimer la playlist</Button></div>
           </div>
         </TabsContent>
       </Tabs>
