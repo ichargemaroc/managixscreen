@@ -1,6 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
-import { ListVideo, Plus, GripVertical, Trash2, ArrowLeft, Globe, Users, MonitorPlay, Settings2, Check, Save } from "lucide-react";
+import { ListVideo, Plus, GripVertical, Trash2, ArrowLeft, Globe, Users, MonitorPlay, Settings2, Check, Save, Minus } from "lucide-react";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { toast } from "sonner";
 import { PageHeader, EmptyState } from "@/components/app-shell";
@@ -154,55 +154,43 @@ function Editor({ playlist, onBack }: { playlist: Playlist; onBack: () => void }
         </TabsList>
         </div>
         <TabsContent value="content" className="py-6">
-      <div className="grid items-stretch gap-5 md:grid-cols-[minmax(0,2fr)_minmax(260px,1fr)] lg:gap-7">
-        <section aria-labelledby="playlist-order-heading" className={`min-w-0 rounded-lg border border-border p-4 transition-colors sm:p-5 lg:p-6 ${mediaDropActive ? 'bg-accent/30 ring-2 ring-primary' : 'bg-card'}`} onDragOver={(event) => { if (busy || !event.dataTransfer.types.includes(MEDIA_DRAG_TYPE)) return; event.preventDefault(); event.dataTransfer.dropEffect = 'copy'; setMediaDropActive(true); }} onDragLeave={(event) => { if (!event.currentTarget.contains(event.relatedTarget as Node | null)) setMediaDropActive(false); }} onDrop={(event) => { if (!event.dataTransfer.types.includes(MEDIA_DRAG_TYPE)) return; event.preventDefault(); setMediaDropActive(false); const id = readDraggedMedia(event.dataTransfer, media.map(m => m.id)); if (id) add(id); }}>
-          <h2 id="playlist-order-heading" className="mb-5 text-lg font-semibold">Ordre de diffusion</h2>
-          {items.length === 0 ? <p className="py-10 text-center text-sm text-muted-foreground">Ajoutez des médias depuis le panneau « Ajouter des médias ».</p> : (
-            <ul className="space-y-3">
+        <div className="grid gap-x-8 gap-y-0 md:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
+          <section aria-label="Ordre de diffusion" className="order-1 min-w-0 pb-5 md:order-none md:pt-11"><h2 className="min-w-0 truncate text-lg font-semibold">Ordre de diffusion</h2></section>
+          <section aria-label="Ajouter des médias" className="order-4 min-w-0 pb-4 md:order-none lg:border-l lg:border-border lg:pl-8">
+            <div className="mb-4 flex flex-wrap gap-1" role="group" aria-label="Type de média">{(["all","image","video","webpage"] as const).map((t) => <Button key={t} size="sm" variant={kind === t ? "default" : "outline"} aria-pressed={kind === t} className="h-7 px-2 text-xs" onClick={() => setKind(t)}>{t === "all" ? "Tous" : t === "image" ? "Images" : t === "video" ? "Vidéos" : "Pages web"}</Button>)}</div>
+            <h2 className="mb-3 text-lg font-semibold">Ajouter des médias</h2>
+          </section>
+          <div className="order-2 min-w-0 pb-5 md:order-none"><p className="flex min-h-9 items-center justify-center rounded-md border border-border bg-secondary px-3 text-center text-sm text-secondary-foreground">Créez votre liste de lecture en glissant du contenu de la droite vers ici</p></div>
+          <div className="order-5 min-w-0 pb-4 md:order-none lg:border-l lg:border-border lg:pl-8"><Input placeholder="Rechercher…" aria-label="Rechercher un média" value={query} onChange={(e) => setQuery(e.target.value)} /></div>
+          <div aria-label="Contenu de la playlist" className={`order-3 min-w-0 rounded-lg pb-5 transition-colors md:order-none ${mediaDropActive ? 'bg-accent/30 ring-2 ring-primary' : ''}`} onDragOver={(event) => { if (busy || !event.dataTransfer.types.includes(MEDIA_DRAG_TYPE)) return; event.preventDefault(); event.dataTransfer.dropEffect = 'copy'; setMediaDropActive(true); }} onDragLeave={(event) => { if (!event.currentTarget.contains(event.relatedTarget as Node | null)) setMediaDropActive(false); }} onDrop={(event) => { if (!event.dataTransfer.types.includes(MEDIA_DRAG_TYPE)) return; event.preventDefault(); setMediaDropActive(false); const id = readDraggedMedia(event.dataTransfer, media.map(m => m.id)); if (id) add(id); }}>
+          {items.length === 0 ? <div className="flex flex-col items-center justify-center gap-3 border-y border-border py-12 text-muted-foreground"><ListVideo className="size-9" strokeWidth={1.25} /><p className="text-sm">Cette playlist est vide.</p></div> : (
+            <ol className="divide-y divide-border border-y border-border">
               {items.map((it, i) => {
+                const rowDrag = { draggable: !busy, onDragStart: () => setDrag(i), onDragOver: (e: { preventDefault(): void }) => e.preventDefault(), onDrop: () => { if (drag !== null && drag !== i) move(drag, i); setDrag(null); } };
                 if (it.blockPlaylistId) {
                   const run = playlistItemRun(items, i);
                   if (run.start !== i) return null;
                   const block = items.slice(run.start, run.end);
                   const blockName = playlists.find(p => p.id === it.blockPlaylistId)?.name ?? 'Playlist';
-                  return <li key={it.id} draggable={!busy} onDragStart={() => setDrag(i)} onDragOver={e => e.preventDefault()} onDrop={() => { if (drag !== null && drag !== i) move(drag, i); setDrag(null); }} className="flex min-h-20 items-center gap-3 rounded-lg border border-border bg-card p-3"><GripVertical className="size-4 shrink-0 cursor-grab text-muted-foreground" /><ListVideo className="size-5 shrink-0 text-primary" /><div className="min-w-0 flex-1"><p className="truncate text-sm font-medium">{blockName}</p><p className="text-xs text-muted-foreground">Playlist · {block.length} média(s) · non modifiable ici</p></div><span className="text-xs text-muted-foreground">{formatDuration(block.reduce((total, entry) => total + entry.duration, 0))}</span><Button disabled={busy} variant="ghost" size="icon" aria-label={`Retirer la playlist ${blockName}`} className="shrink-0 text-destructive" onClick={() => void persist([...items.slice(0, run.start), ...items.slice(run.end)])}><Trash2 className="size-5" /></Button></li>;
+                  return <li key={it.id} {...rowDrag} className="grid cursor-grab grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-3 py-3"><span className="w-6 text-center text-xs text-muted-foreground">{i + 1}</span><div className="flex min-w-0 items-center gap-3"><div className="flex h-10 w-16 shrink-0 items-center justify-center rounded border border-border bg-accent"><ListVideo className="size-5 text-primary" /></div><div className="min-w-0"><p className="truncate text-sm font-medium">{blockName}</p><p className="text-xs text-muted-foreground">Playlist · {block.length} média(s) · contenu verrouillé</p></div></div><div className="flex items-center gap-1"><span className="text-xs tabular-nums text-muted-foreground">{block.reduce((t, e) => t + e.duration, 0)} s</span><Button disabled={busy} variant="ghost" size="icon" aria-label={`Retirer la playlist ${blockName}`} className="size-8 text-muted-foreground hover:text-destructive" onClick={() => void persist([...items.slice(0, run.start), ...items.slice(run.end)])}><Trash2 className="size-4" /></Button></div></li>;
                 }
                 const m = media.find((x) => x.id === it.mediaId); if (!m) return null;
-                return (
-                  <li key={it.id} draggable onDragStart={() => setDrag(i)} onDragOver={(e) => e.preventDefault()} onDrop={() => { if (drag !== null && drag !== i) move(drag, i); setDrag(null); }}
-                    className={`grid min-h-20 grid-cols-[16px_72px_minmax(0,1fr)_36px] items-center gap-x-3 gap-y-2 rounded-lg border border-border bg-card p-3 sm:grid-cols-[16px_80px_minmax(0,1fr)_auto_36px] lg:p-4 ${drag === i ? "opacity-50" : ""}`}>
-                    <GripVertical className="size-4 cursor-grab text-muted-foreground" />
-                    <div className="flex h-12 w-[72px] items-center justify-center overflow-hidden rounded bg-muted sm:h-[52px] sm:w-20">{m.type === 'webpage' ? <Globe className="size-5 text-primary" /> : m.type === "image" ? <MediaThumbnail media={m} compact /> : <VideoThumbnail media={m} />}</div>
-                    <span className="min-w-0 break-words text-sm font-medium lg:text-base" title={m.name}>{m.name}</span>
-                    {m.type !== "video" ? (
-                      <div className="col-start-3 row-start-2 flex items-center gap-1.5 sm:col-start-auto sm:row-start-auto"><Input aria-label={`Durée de ${m.name} en secondes`} type="number" min={1} className="h-10 w-16 text-center text-base" value={it.duration} onChange={(e) => void persist(items.map((x) => (x.id === it.id ? { ...x, duration: Math.max(1, Number(e.target.value) || 1) } : x)))} /><span className="text-sm text-muted-foreground">s</span></div>
-                    ) : <span className="col-start-3 row-start-2 text-sm text-muted-foreground sm:col-start-auto sm:row-start-auto">{formatDuration(m.duration)}</span>}
-                    <Button variant="ghost" size="icon" className="col-start-4 row-start-1 size-9 text-muted-foreground hover:bg-destructive/10 hover:text-destructive sm:col-start-5" title={`Retirer ${m.name}`} aria-label="Retirer" onClick={() => void persist(items.filter((x) => x.id !== it.id))}><Trash2 className="size-5" /></Button>
-                  </li>
-                );
+                return <li key={it.id} {...rowDrag} className={`grid cursor-grab grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-3 py-3 ${drag === i ? "opacity-50" : ""}`}><span className="w-6 text-center text-xs text-muted-foreground">{i + 1}</span><div className="flex min-w-0 items-center gap-3"><div className="flex h-10 w-16 shrink-0 items-center justify-center overflow-hidden rounded border border-border bg-muted"><MediaThumbnail media={m} /></div><div className="min-w-0"><p className="truncate text-sm font-medium">{m.name}</p><p className="text-xs text-muted-foreground">{m.type === "video" ? "Vidéo" : m.type === "webpage" ? "Page Web" : "Image"}</p></div></div><div className="flex items-center gap-1">{m.type !== "video" ? <span className="flex items-center gap-1"><Input aria-label={`Durée de ${m.name} en secondes`} type="number" min={1} className="h-7 w-14 px-1 text-center text-xs tabular-nums" value={it.duration} onChange={(e) => void persist(items.map((x) => (x.id === it.id ? { ...x, duration: Math.max(1, Number(e.target.value) || 1) } : x)))} /><span className="text-xs text-muted-foreground">s</span></span> : <span className="text-xs tabular-nums text-muted-foreground">{it.duration} s</span>}<Button variant="ghost" size="icon" className="size-8 text-muted-foreground hover:text-destructive" title={`Retirer ${m.name}`} aria-label={`Retirer ${m.name}`} onClick={() => void persist(items.filter((x) => x.id !== it.id))}><Trash2 className="size-4" /></Button></div></li>;
               })}
-            </ul>
+            </ol>
           )}
-        </section>
-        <section aria-labelledby="playlist-library-heading" className="min-w-0 rounded-lg border border-border bg-card p-4 sm:p-5 lg:p-6">
-            <h2 id="playlist-library-heading" className="mb-4 text-lg font-semibold">Ajouter des médias</h2>
-            <Input className="mb-3 h-11 text-base" placeholder="Rechercher…" aria-label="Rechercher un média" value={query} onChange={(e) => setQuery(e.target.value)} />
-            <div className="mb-5 flex flex-wrap gap-1.5" role="group" aria-label="Type de média">{(["all","image","video","webpage"] as const).map((t) => <Button key={t} size="sm" variant={kind === t ? "secondary" : "outline"} aria-pressed={kind === t} className={`h-9 rounded-full px-3 text-sm ${kind === t ? "border border-transparent bg-accent text-accent-foreground hover:bg-accent" : "text-accent-foreground"}`} onClick={() => setKind(t)}>{t === "all" ? "Tous" : t === "image" ? "Images" : t === "video" ? "Vidéos" : "Pages web"}</Button>)}</div>
-            {media.length === 0 ? <p className="text-sm text-muted-foreground">Importez d'abord des médias dans la Médiathèque.</p> : (
-              <ul className="max-h-[36rem] space-y-2 overflow-y-auto">
-                {shown.length === 0 ? <li className="p-2 text-sm text-muted-foreground">Aucun média trouvé.</li> : shown.map((m) => (
-                  <li key={m.id} draggable={!busy && !items.some(it => it.mediaId === m.id)} onDragStart={(event) => { if (busy || items.some(it => it.mediaId === m.id)) { event.preventDefault(); return; } event.dataTransfer.setData(MEDIA_DRAG_TYPE, m.id); event.dataTransfer.effectAllowed = 'copy'; }} onDragEnd={() => setMediaDropActive(false)}><Button variant="ghost" disabled={busy || items.some((it) => it.mediaId === m.id)} title={items.some((it) => it.mediaId === m.id) ? "Déjà dans la playlist" : m.name} onClick={() => add(m.id)} className="flex min-h-20 h-auto w-full cursor-grab items-center gap-3 rounded-md p-2 text-left text-sm hover:bg-muted active:cursor-grabbing disabled:opacity-60 lg:text-base">
-                    <div className="flex h-[52px] w-20 shrink-0 items-center justify-center overflow-hidden rounded bg-muted">
-                      {m.type === 'webpage' ? <Globe className="size-5 text-primary" /> : m.type === "image" ? <MediaThumbnail media={m} compact /> : <VideoThumbnail media={m} />}
-                    </div>
-                    <span className="min-w-0 flex-1 truncate">{m.name}</span>
-                    {items.some((it) => it.mediaId === m.id) ? <Check className="size-5 shrink-0 text-muted-foreground" /> : <Plus className="size-5 shrink-0 text-primary" />}
-                  </Button></li>
-                ))}
-              </ul>
-            )}
-        </section>
-      </div>
+          </div>
+          <div className="order-6 min-w-0 md:order-none lg:border-l lg:border-border lg:pl-8">
+            {media.length === 0 ? <p className="text-sm text-muted-foreground">Importez d’abord des médias dans la Médiathèque.</p> : <ul className="max-h-[28rem] space-y-1 overflow-y-auto border-t border-border">
+              {shown.length === 0 ? <li className="p-2 text-sm text-muted-foreground">Aucun média trouvé.</li> : shown.map((m) => { const inItem = items.find((it) => it.mediaId === m.id && !it.blockPlaylistId); return <li key={m.id} draggable={!busy && !inItem} onDragStart={(event) => { if (busy || inItem) { event.preventDefault(); return; } event.dataTransfer.setData(MEDIA_DRAG_TYPE, m.id); event.dataTransfer.effectAllowed = 'copy'; }} onDragEnd={() => setMediaDropActive(false)} className={`grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-2 rounded-md px-2 py-3 text-sm ${!busy && !inItem ? 'cursor-grab active:cursor-grabbing' : ''}`}>
+                <div className="flex h-10 w-16 shrink-0 items-center justify-center overflow-hidden rounded bg-muted"><MediaThumbnail media={m} /></div>
+                <span className={`min-w-0 truncate ${inItem ? "text-muted-foreground" : ""}`}>{m.name}</span>
+                {inItem ? <Button size="icon" variant="ghost" className="size-8 text-destructive" disabled={busy} aria-label={`Retirer ${m.name} de la playlist`} title="Retirer de la playlist" onClick={() => void persist(items.filter((x) => x.id !== inItem.id))}><Minus className="size-4" /></Button>
+                : <Button size="icon" variant="ghost" className="size-8 text-primary" disabled={busy} aria-label={`Ajouter ${m.name} à la playlist`} title="Ajouter à la playlist" onClick={() => add(m.id)}><Plus className="size-4" /></Button>}
+              </li>; })}
+            </ul>}
+          </div>
+        </div>
         </TabsContent>
         <TabsContent value="diffusion" className="py-6">
           <div className="grid gap-8 lg:grid-cols-2">
