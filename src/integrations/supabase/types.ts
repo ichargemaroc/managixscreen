@@ -1553,6 +1553,7 @@ export type Database = {
         Returns: undefined
       }
       billing_admin_client: { Args: { p_user: string }; Returns: Json }
+      billing_admin_delete_plan: { Args: { p_id: string }; Returns: undefined }
       billing_admin_grant: {
         Args: {
           p_kind: string

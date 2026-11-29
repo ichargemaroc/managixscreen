@@ -11,7 +11,7 @@ import type { z } from "zod";
 import { saveWall, controlWall, positionTest } from "./video-wall.functions";
 import type { VideoWall, WallConfig, WallMember } from "./video-wall";
 import { webpageSchema, type WebpageConfig } from './webpage';
-import { getBillingAccount, getBillingAdmin, getBillingClient, saveBillingPlan, saveBillingSettings, changeBillingAccess, changeScreenEntitlement, saveTrialSettings, grantBillingAccess, scheduleDowngrade } from './billing.functions';
+import { getBillingAccount, getBillingAdmin, getBillingClient, saveBillingPlan, deleteBillingPlan, saveBillingSettings, changeBillingAccess, changeScreenEntitlement, saveTrialSettings, grantBillingAccess, scheduleDowngrade } from './billing.functions';
 import type { planInputSchema, settingsInputSchema, trialSettingsInputSchema, grantInputSchema } from './billing';
 import { readLayouts, writeLayout, linkLayout } from './multi-zone.functions';
 import type { layoutInput } from './multi-zone';
@@ -229,6 +229,7 @@ export const billingAdminOptions = (page: number) => queryOptions({ queryKey: ['
 export const billingClientOptions = (userId: string) => queryOptions({ queryKey: ['billing-client', userId], queryFn: () => getBillingClient({ data: { userId } }), staleTime: 15_000 });
 export function useBillingStore() { return useQuery(billingQueryOptions); }
 export function usePlatformAdmin() { return useQuery({ queryKey: ['platform-admin'], staleTime: 60_000, queryFn: async () => { const { data, error } = await supabase.from('user_roles').select('role'); if (error) throw error; return data?.some((r) => r.role === 'admin') ?? false; } }); }
+export const deletePlan = (id: string) => deleteBillingPlan({ data: { id } });
 export const savePlan = (data: z.infer<typeof planInputSchema>) => saveBillingPlan({ data });
 export const saveBillingConfig = (data: z.infer<typeof settingsInputSchema>) => saveBillingSettings({ data });
 export const setClientAccess = (userId: string, action: 'suspend' | 'reactivate' | 'trial_plan', planId: string | null = null) => changeBillingAccess({ data: { userId, action, planId } });

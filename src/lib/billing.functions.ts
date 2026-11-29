@@ -23,6 +23,10 @@ export const saveBillingPlan = createServerFn({ method: 'POST' }).middleware([re
   if (result.error) throw new Error(billingError(result.error.message));
   return result.data;
 });
+export const deleteBillingPlan = createServerFn({ method: 'POST' }).middleware([requireSupabaseAuth]).inputValidator(z.object({ id: z.string().uuid() })).handler(async ({ context, data }) => {
+  const result = await context.supabase.rpc('billing_admin_delete_plan', { p_id: data.id });
+  if (result.error) throw new Error(result.error.message.includes('plan_in_use') ? 'Ce forfait est utilisé par des abonnements : masquez-le plutôt que de le supprimer.' : 'Suppression refusée.');
+});
 export const saveBillingSettings = createServerFn({ method: 'POST' }).middleware([requireSupabaseAuth]).inputValidator(settingsInputSchema).handler(async ({ context, data }) => {
   const result = await context.supabase.rpc('billing_admin_settings', { p_currency: data.currency, p_discount: data.discount, p_grace: data.grace });
   if (result.error) throw new Error(billingError(result.error.message));
