@@ -139,7 +139,7 @@ it('lists every group as a clickable row that opens that group', () => {
   fireEvent.click(groupsHeader());
   const row = groupRows()[0];
   expect(row, 'missing submenu row for the group').toBeTruthy();
-  expect(row?.closest('a')?.getAttribute('href')).toBe('/groups/g1');
+  expect(row?.closest('a')?.getAttribute('href')).toBe('/groups?g=g1&edit=1');
 });
 
 it('keeps a link to the groups page on the Groupes card', () => {
