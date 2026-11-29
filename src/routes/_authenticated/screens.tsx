@@ -15,7 +15,6 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { useStore, useBillingStore, isValidPairingCode, addScreen, deleteScreen, type Screen } from "@/lib/store";
 import { availablePlaces } from '@/lib/billing';
 import { PairingScanner } from "@/components/pairing-scanner";
-import { ScreenHealthChart } from '@/components/screen-health-chart';
 import { TvGroupSelect } from '@/components/tv-group-select';
 
 export const Route = createFileRoute("/_authenticated/screens")({
@@ -28,8 +27,10 @@ export const Route = createFileRoute("/_authenticated/screens")({
     { property: "og:description", content: "Ajoutez, organisez et gérez vos TV Android." },
   ] }),
   component: Screens,
-  validateSearch: (search: Record<string, unknown>): { new?: "1" } =>
-    search["new"] === "1" ? { new: "1" } : {},
+  validateSearch: (search: Record<string, unknown>): { new?: "1"; group?: string } => ({
+    ...(search["new"] === "1" ? { new: "1" as const } : {}),
+    ...(typeof search["group"] === "string" && search["group"].length > 0 ? { group: search["group"] } : {}),
+  }),
 });
 
 const NONE = "__none";
@@ -39,18 +40,28 @@ export function Screens() {
   const queryClient = useQueryClient();
   const { data: billing } = useBillingStore();
   const navigate = useNavigate();
-  const addParam = Route.useSearch()["new"];
+  const search = Route.useSearch();
+  const addParam = search["new"];
+  const filter = search["group"] ?? "all";
+  const setFilter = (id: string) => navigate({
+    to: "/screens",
+    search: (prev) => {
+      const next = { ...prev };
+      if (id === "all") delete next["group"];
+      else next["group"] = id;
+      return next;
+    },
+  });
   const [adding, setAdding] = useState(addParam === "1");
   const [confirmDelete, setConfirmDelete] = useState<Screen | null>(null);
   const [deleting, setDeleting] = useState(false);
   const closeAdd = (open: boolean) => {
     setAdding(open);
-    if (!open && addParam === "1") navigate({ to: "/screens", search: {}, replace: true });
+    if (!open && addParam === "1") navigate({ to: "/screens", search: (prev) => { const next = { ...prev }; delete next["new"]; return next; }, replace: true });
   };
   useEffect(() => {
     if (addParam === "1") setAdding(true);
   }, [addParam]);
-  const [filter, setFilter] = useState("all");
   const list = filter === "all" ? screens : screens.filter((s) => (s.groupId ?? NONE) === filter);
 
   return (
@@ -63,7 +74,6 @@ export function Screens() {
           action={<Button onClick={() => setAdding(true)}><Plus /> Ajouter une TV</Button>} />
       ) : (
         <>
-          <ScreenHealthChart screens={screens} groups={groups} filter={filter} onFilter={setFilter} />
           <div className="mb-4 w-56">
             <Select value={filter} onValueChange={setFilter}>
               <SelectTrigger><SelectValue /></SelectTrigger>

@@ -1,8 +1,9 @@
-import { createFileRoute, Link } from "@tanstack/react-router";
+import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { Monitor, Wifi, WifiOff, Image, Film, ListVideo, CreditCard } from "lucide-react";
 import { PageHeader } from "@/components/app-shell";
 import { Button } from "@/components/ui/button";
 import { ScreenMonitoring } from "@/components/screen-monitoring";
+import { ScreenHealthChart } from "@/components/screen-health-chart";
 import { useStore } from "@/lib/store";
 
 export const Route = createFileRoute("/_authenticated/")({
@@ -17,8 +18,10 @@ export const Route = createFileRoute("/_authenticated/")({
   component: Dashboard,
 });
 
-function Dashboard() {
-  const { screens, media, playlists } = useStore();
+export function Dashboard() {
+  const { screens, media, playlists, groups } = useStore();
+  const navigate = useNavigate();
+  const openGroup = (id: string) => navigate({ to: "/screens", search: id === "all" ? {} : { group: id } });
   const activeIds = new Set(screens.map((s) => s.playlistId).filter(Boolean));
   const stats = [
     { label: "TV totales", value: screens.length, icon: Monitor, tone: "bg-accent text-accent-foreground" },
@@ -39,6 +42,9 @@ function Dashboard() {
             <p className="mt-1 font-display text-3xl font-normal tabular-nums">{s.value}</p>
           </div>
         ))}
+      </div>
+      <div className="mt-8">
+        <ScreenHealthChart screens={screens} groups={groups} filter="all" onFilter={openGroup} />
       </div>
       <section className="mt-8" aria-labelledby="dashboard-monitoring-title">
         <h2 id="dashboard-monitoring-title" className="mb-4 text-lg font-medium">Supervision des téléviseurs</h2>

@@ -45,7 +45,6 @@ vi.mock("@/components/app-shell", () => ({
 }));
 
 vi.mock("@tanstack/react-query", () => ({ useQueryClient: () => ({ invalidateQueries: vi.fn() }) }));
-vi.mock("@/components/screen-health-chart", () => ({ ScreenHealthChart: () => null }));
 vi.mock("@/components/pairing-scanner", () => ({ PairingScanner: () => null }));
 vi.mock("sonner", () => ({ toast: { success: vi.fn(), error: vi.fn() } }));
 
@@ -67,6 +66,7 @@ const rowOf = (name: string) => {
 
 it("opens the screen detail page when a row is clicked", () => {
   render(<Screens />);
+  expect(screen.queryByText("État & santé du parc")).toBeNull();
   fireEvent.click(within(rowOf("TV TERRASSE")).getByText("Jamais"));
   expect(navigate).toHaveBeenCalledWith({ to: "/screens/$screenId", params: { screenId: "b2" } });
 });
