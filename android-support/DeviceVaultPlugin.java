@@ -28,9 +28,10 @@ public class DeviceVaultPlugin extends Plugin {
   @PluginMethod public void ping(PluginCall call) { call.resolve(); }
   private SecretKey key() throws Exception {
     KeyStore store = KeyStore.getInstance("AndroidKeyStore"); store.load(null);
+    if (store.containsAlias(ALIAS) && !(store.getKey(ALIAS, null) instanceof SecretKey)) store.deleteEntry(ALIAS);
     if (!store.containsAlias(ALIAS)) {
       KeyGenerator gen = KeyGenerator.getInstance(KeyProperties.KEY_ALGORITHM_AES, "AndroidKeyStore");
-      gen.init(new KeyGenParameterSpec.Builder(ALIAS, KeyProperties.PURPOSE_ENCRYPT | KeyProperties.PURPOSE_DECRYPT).setBlockModes(KeyProperties.BLOCK_MODE_GCM).setEncryptionPaddings(KeyProperties.ENCRYPTION_PADDING_NONE).build());
+      gen.init(new KeyGenParameterSpec.Builder(ALIAS, KeyProperties.PURPOSE_ENCRYPT | KeyProperties.PURPOSE_DECRYPT).setBlockModes(KeyProperties.BLOCK_MODE_GCM).setEncryptionPaddings(KeyProperties.ENCRYPTION_PADDING_NONE).setKeySize(256).setUserAuthenticationRequired(false).setRandomizedEncryptionRequired(true).build());
       gen.generateKey();
     }
     return (SecretKey) store.getKey(ALIAS, null);
@@ -39,10 +40,18 @@ public class DeviceVaultPlugin extends Plugin {
   private void writeNow(PluginCall call) {
     try {
       String value = call.getString("value"); if (value == null) { call.reject("Missing value"); return; }
-      Cipher cipher = Cipher.getInstance("AES/GCM/NoPadding"); cipher.init(Cipher.ENCRYPT_MODE, key());
+      var prefs = getContext().getSharedPreferences(ALIAS, Context.MODE_PRIVATE);
+      Cipher cipher = Cipher.getInstance("AES/GCM/NoPadding");
+      try { cipher.init(Cipher.ENCRYPT_MODE, key()); }
+      catch (Exception stale) {
+        // A stale/unusable Keystore alias may only be rebuilt when no paired identity depends on it.
+        if (prefs.contains("cipher")) throw stale;
+        KeyStore store = KeyStore.getInstance("AndroidKeyStore"); store.load(null); store.deleteEntry(ALIAS);
+        cipher = Cipher.getInstance("AES/GCM/NoPadding"); cipher.init(Cipher.ENCRYPT_MODE, key());
+      }
       String encrypted = Base64.encodeToString(cipher.doFinal(value.getBytes(StandardCharsets.UTF_8)), Base64.NO_WRAP);
       String iv = Base64.encodeToString(cipher.getIV(), Base64.NO_WRAP);
-      boolean committed = getContext().getSharedPreferences(ALIAS, Context.MODE_PRIVATE).edit().putString("cipher", encrypted).putString("iv", iv).commit();
+      boolean committed = prefs.edit().putString("cipher", encrypted).putString("iv", iv).commit();
       if (!committed) { call.reject("Secure storage unavailable", "VAULT_WRITE_FAILED"); return; } call.resolve();
     } catch (Exception e) { call.reject("Secure storage unavailable", "VAULT_WRITE_FAILED"); }
   }
