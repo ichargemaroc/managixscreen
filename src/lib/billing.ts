@@ -47,3 +47,8 @@ export function trialDaysLeft(endsAt: string | null, now = Date.now()) { return 
 /** Downgrades need a screen selection only when active screens exceed the new allowance. */
 export function keepSelectionNeeded(used: number, newCapacity: number, complimentary = 0) { return used > newCapacity + complimentary ? newCapacity + complimentary : 0; }
 export function monthlyEquivalentLabel(discount: number | null) { return discount === null ? null : Math.round(12 * (discount / 100) * 10) / 10; }
+
+/** Shared published offers, independent of historical catalog metadata. */
+export function publishedPlans<T extends Pick<BillingPlan, 'published' | 'capacity'>>(plans: readonly T[]): T[] {
+  return plans.filter(plan => plan.published).sort((a, b) => a.capacity - b.capacity);
+}

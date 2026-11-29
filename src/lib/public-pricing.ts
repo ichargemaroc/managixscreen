@@ -6,7 +6,7 @@ export const publicPricingSchema = z.object({
   trial_days: z.number().nullable(),
   trial_capacity: z.number().nullable(),
   founders: z.object({ limit: z.number(), remaining: z.number(), discount_percent: z.number(), months: z.number() }).nullable().optional(),
-  plans: z.array(z.object({ id: z.string(), name: z.string(), capacity: z.number(), monthly_amount: z.number(), features: z.array(z.string()).default([]), comparison: z.object({ playlists: z.string().optional(), web: z.boolean().optional(), groups: z.boolean().optional(), walls: z.boolean().optional() }).default({}), quote_only: z.boolean().default(false) })),
+  plans: z.array(z.object({ id: z.string(), name: z.string(), capacity: z.number(), monthly_amount: z.number().nullable(), features: z.array(z.string()).default([]), comparison: z.object({ playlists: z.string().optional(), web: z.boolean().optional(), groups: z.boolean().optional(), walls: z.boolean().optional() }).default({}), quote_only: z.boolean().default(false) })),
 });
 export type PublicPricing = z.infer<typeof publicPricingSchema>;
 

@@ -351,6 +351,13 @@
       "when": 1795973532311,
       "tag": "0049_billing_admin_delete_plan",
       "breakpoints": true
+    },
+    {
+      "idx": 50,
+      "version": "7",
+      "when": 1795975226553,
+      "tag": "0050_shared_published_billing_catalog",
+      "breakpoints": true
     }
   ]
 }

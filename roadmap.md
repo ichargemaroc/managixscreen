@@ -313,3 +313,6 @@
 - [x] Partager le placement entre aperçu, lecteur web et couche Android au-dessus des pages web ; conserver l’image hors connexion.
 - [x] Vérifier les réglages après enregistrement et rechargement, l’aperçu et le lecteur web, la lecture hors connexion et l’absence de débordement mobile ; données temporaires supprimées.
 - [ ] Confirmer l’affichage sur Android : nécessite un nouvel APK et une TV physique.
+
+## Catalogue unique
+- [x] Catalogue commun aux comptes et aux tarifs publics, sans modifier les abonnements existants ; cinq forfaits relus après rechargement en session connectée, annuel et mobile contrôlés ; 54 tests réussis. Paiement en ligne toujours non raccordé.

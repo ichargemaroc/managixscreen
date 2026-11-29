@@ -9,8 +9,8 @@ export function PricingSection({ pricing, onChoose, actionLabel = 'Commencer l�
   const currency = pricing.currency ?? 'MAD';
   const discount = pricing.annual_discount_percent ?? 0;
   const campaign = pricing.founders && pricing.founders.remaining > 0 ? pricing.founders : null;
-  const plans = pricing.plans.filter(plan => !plan.quote_only).slice(0, 3);
-  const enterprise = pricing.plans.find(plan => plan.quote_only);
+  const plans = pricing.plans.filter(plan => !plan.quote_only && plan.monthly_amount !== null);
+  const enterprisePlans = pricing.plans.filter(plan => plan.quote_only || plan.monthly_amount === null);
   const format = (value: number) => formatPrice(value, currency);
   return <section id="tarifs" className="scroll-mt-8 bg-background px-5 py-12 sm:px-10 sm:py-16">
     <div className="mx-auto max-w-6xl">
@@ -21,6 +21,7 @@ export function PricingSection({ pricing, onChoose, actionLabel = 'Commencer l�
       {cycle === 'annual' && <p className="mt-3 text-center text-xs text-muted-foreground">10 mois payés sur 12 · facturation annuelle</p>}
       <div className="mt-9 grid gap-5 md:grid-cols-3">
         {plans.map((plan, index) => {
+          if (plan.monthly_amount === null) return null;
           const highlighted = index === 1;
           const monthly = plan.monthly_amount / 100;
           return <article key={plan.id} aria-label={`Forfait ${plan.name}`} className={`relative flex min-w-0 flex-col rounded-lg border p-6 ${highlighted ? 'border-primary bg-accent/30 ring-1 ring-primary' : 'border-border bg-card'}`}>
@@ -35,7 +36,7 @@ export function PricingSection({ pricing, onChoose, actionLabel = 'Commencer l�
           </article>;
         })}
       </div>
-      {enterprise && <div className="mt-8 grid items-center gap-6 border-y border-border py-7 md:grid-cols-[1fr_auto]"><div><h3 className="text-xl font-medium">Enterprise ({enterprise.capacity}+ écrans)</h3><p className="mt-2 text-muted-foreground">À partir de <strong className="font-medium text-foreground">{format(enterprise.monthly_amount / 100)}/mois</strong> · À partir de 100 écrans : sur devis.</p><p className="mt-2 text-sm text-muted-foreground">Une offre adaptée aux grands parcs et à votre organisation multi-sites.</p></div><Button variant="outline" asChild><a href={enterpriseQuoteUrl}><Mail />Demander un devis</a></Button></div>}
+      {enterprisePlans.map(enterprise => <div key={enterprise.id} className="mt-8 grid items-center gap-6 border-y border-border py-7 md:grid-cols-[1fr_auto]"><div><h3 className="text-xl font-medium">{enterprise.name} ({enterprise.capacity}+ écrans)</h3><p className="mt-2 text-muted-foreground">{enterprise.monthly_amount !== null ? <>À partir de <strong className="font-medium text-foreground">{format(enterprise.monthly_amount / 100)}/mois</strong></> : 'Sur devis'}</p><p className="mt-2 text-sm text-muted-foreground">Une offre adaptée aux grands parcs et à votre organisation multi-sites.</p></div><Button variant="outline" asChild><a href={enterpriseQuoteUrl}><Mail />Demander un devis</a></Button></div>)}
       <div className="mt-5 space-y-2 text-center text-xs text-muted-foreground"><p>Prix en MAD, hors taxes. Sans carte bancaire pendant l’essai.</p>{campaign && <p>Offre Fondateurs réservée aux nouveaux comptes éligibles, sur le mensuel ; non cumulable avec la remise annuelle. Les 6 mois débutent au premier abonnement mensuel payant.</p>}<p>Paiement en ligne non activé : aucune facturation automatique. Les conditions des comptes existants restent inchangées.</p></div>
       <div className="mt-14"><h3 className="text-center text-2xl font-medium">Comparez les offres</h3><div className="mt-6 overflow-x-auto"><table className="w-full min-w-[600px] text-sm"><caption className="sr-only">Fonctionnalités incluses dans les offres Screenflow</caption><thead><tr className="border-b border-border"><th scope="col" className="py-4 pr-4 text-left font-medium">Inclus</th>{pricing.plans.map(plan => <th key={plan.id} scope="col" className="px-3 py-4 text-center font-medium">{plan.name}</th>)}</tr></thead><tbody>
         <tr className="border-b border-border"><th scope="row" className="py-4 text-left font-normal">Écrans TV Android</th>{pricing.plans.map(plan => <td key={plan.id} className="px-3 py-4 text-center">{plan.capacity}{plan.quote_only ? '+' : ''}</td>)}</tr>
