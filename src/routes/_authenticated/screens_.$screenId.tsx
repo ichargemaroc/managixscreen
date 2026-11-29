@@ -27,6 +27,7 @@ import { PlaylistPreviewDialog } from '@/components/playlist-preview';
 import { MEDIA_DRAG_TYPE, PLAYLIST_DRAG_TYPE, readDraggedMedia, readDraggedPlaylist } from '@/lib/media-drag';
 import { canProgramMedia, playlistNameForScreen } from '@/lib/screen-playlist-editor';
 import { copyPlaylistBlock } from '@/lib/playlist-preview';
+import { ScreenCompositionPanel } from '@/components/screen-composition-panel';
 import { ScreenOverlayPanel } from '@/components/screen-overlay-panel';
 
 export const Route = createFileRoute("/_authenticated/screens_/$screenId")({
@@ -227,6 +228,7 @@ function Details({ screen }: { screen: Screen }) {
       </section><div className="sticky bottom-0 z-10 flex items-center justify-end gap-3 border-t border-border bg-background py-4"><Button type="button" variant="outline" disabled={busy || !dirty} onClick={reset}>Annuler</Button><Button disabled={busy || !dirty || !name.trim() || !/^\d{6}$/.test(code)}><Save />{busy ? "Enregistrement…" : "Enregistrer"}</Button></div>
     </form>
       <div className="mt-8 space-y-8 border-t border-border pt-8"><ScreenPowerSchedule key={JSON.stringify(screen.powerSchedule)} screen={screen} onChange={refresh} />
+      <div className="border-t border-border pt-8"><ScreenCompositionPanel screen={screen} /></div>
       <div className="border-t border-border pt-8"><ScreenOverlayPanel key={`${screen.overlayMediaId}:${JSON.stringify(screen.overlaySettings)}`} screen={screen} media={media} onChange={refresh} /></div></div>
       </TabsContent>
       <TabsContent value="commands" className="py-6">
