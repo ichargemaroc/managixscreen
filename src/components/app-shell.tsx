@@ -223,19 +223,22 @@ export function AppShell({ children }: { children: ReactNode }) {
     <SidebarProvider open={menuOpen} onOpenChange={setMenuPinned} className="console-shell bg-sidebar pt-20">
       <header className="fixed inset-x-0 top-0 z-20 flex h-20 items-center justify-between bg-sidebar text-sidebar-foreground pr-5 md:pr-8">
         {/* The wordmark leads and the colourful mark sits to its right, over the icon
-            column: 12px while the rail is folded, 27px once it is unfolded. */}
-        <Link
-          to="/"
-          className={`flex items-center gap-3 pl-5 transition-[padding] duration-200 ${menuOpen ? "md:pl-[27px]" : "md:pl-3"}`}
-          aria-label="ScreenFlow — Tableau de bord"
-        >
-          <span className="font-display text-xl font-medium text-sidebar-foreground">ScreenFlow</span>
-          <img src={markAsset.url} alt="" className="size-8 shrink-0" />
-        </Link>
+            column: 12px while the rail is folded, 27px once it is unfolded. The menu
+            toggle follows the logo so both live in the same left cluster. */}
+        <div className="flex items-center gap-2">
+          <Link
+            to="/"
+            className={`flex items-center gap-3 pl-5 transition-[padding] duration-200 ${menuOpen ? "md:pl-[27px]" : "md:pl-3"}`}
+            aria-label="ScreenFlow — Tableau de bord"
+          >
+            <span className="font-display text-xl font-medium text-sidebar-foreground">ScreenFlow</span>
+            <img src={markAsset.url} alt="" className="size-8 shrink-0" />
+          </Link>
+          <SidebarTrigger aria-label="Ouvrir ou fermer le menu" title="Ouvrir ou fermer le menu" className="size-10" />
+        </div>
         <div className="flex items-center gap-2">
           <ThemeToggle />
           <AccountMenu />
-          <SidebarTrigger aria-label="Ouvrir ou fermer le menu" title="Ouvrir ou fermer le menu" className="size-10" />
         </div>
       </header>
       <Sidebar collapsible="icon"
