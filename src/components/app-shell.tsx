@@ -22,7 +22,6 @@ const nav: readonly NavEntry[] = [
     { title: "Groupes", url: "/groups" },
   ] },
   { title: "Playlists", url: "/playlists", icon: ListVideo },
-  { title: 'Multi-zones',url:'/multi-zones',icon:Columns2 },
   { title: "Murs d’images", url: "/video-walls", icon: Grid2X2 },
   { title:'Intégrations',url:'/integrations',icon:Plug },
   { title:'Équipe',url:'/team',icon:Users },
