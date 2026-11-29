@@ -1,6 +1,6 @@
 import { Link, useRouterState } from "@tanstack/react-router";
 import { useEffect, useState, type ReactNode } from "react";
-import { LayoutDashboard, Monitor, Image, ListVideo, Settings, Grid2X2, CreditCard, Shield, Columns2,Plug,Users,ChevronDown,FolderTree,Plus, type LucideIcon } from "lucide-react";
+import { LayoutDashboard, Monitor, Image, ListVideo, Settings, Grid2X2, CreditCard, Shield, Plug,Users,ChevronDown,FolderTree,Plus, type LucideIcon } from "lucide-react";
 import { usePlatformAdmin, useStore } from '@/lib/store';
 import markAsset from "@/assets/screenflow-mark.webp.asset.json";
 import { ThemeToggle } from '@/components/theme-toggle';
