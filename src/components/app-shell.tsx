@@ -222,15 +222,15 @@ export function AppShell({ children }: { children: ReactNode }) {
   return (
     <SidebarProvider open={menuOpen} onOpenChange={setMenuPinned} className="console-shell bg-sidebar pt-20">
       <header className="fixed inset-x-0 top-0 z-20 flex h-20 items-center justify-between bg-sidebar text-sidebar-foreground pr-5 md:pr-8">
-        {/* The mark sits over the icon column: 12px while the rail is folded (icons
-            centred at 28px), 27px once it is unfolded (icons centred at 43px). */}
+        {/* The wordmark leads and the colourful mark sits to its right, over the icon
+            column: 12px while the rail is folded, 27px once it is unfolded. */}
         <Link
           to="/"
           className={`flex items-center gap-3 pl-5 transition-[padding] duration-200 ${menuOpen ? "md:pl-[27px]" : "md:pl-3"}`}
           aria-label="ScreenFlow — Tableau de bord"
         >
-          <img src={markAsset.url} alt="" className="size-8 shrink-0" />
           <span className="font-display text-xl font-medium text-sidebar-foreground">ScreenFlow</span>
+          <img src={markAsset.url} alt="" className="size-8 shrink-0" />
         </Link>
         <div className="flex items-center gap-2">
           <ThemeToggle />
@@ -243,8 +243,8 @@ export function AppShell({ children }: { children: ReactNode }) {
         onPointerLeave={(event) => { if (event.pointerType === "mouse") setMenuHovered(false); }}>
         <SidebarHeader className="md:hidden">
           <div className="flex h-16 items-center gap-3 px-3">
-            <img src={markAsset.url} alt="" className="size-8 shrink-0" />
             <span className="font-display text-xl font-medium text-sidebar-foreground group-data-[collapsible=icon]:hidden">ScreenFlow</span>
+            <img src={markAsset.url} alt="" className="size-8 shrink-0" />
           </div>
         </SidebarHeader>
         <SidebarContent>
