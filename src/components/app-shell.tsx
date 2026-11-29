@@ -1,6 +1,6 @@
 import { Link, useRouterState } from "@tanstack/react-router";
 import { useEffect, useState, type ReactNode } from "react";
-import { LayoutDashboard, Monitor, Image, ListVideo, Settings, Grid2X2, CreditCard, Shield, Plug,Users,ChevronDown,FolderTree,Plus, type LucideIcon } from "lucide-react";
+import { LayoutDashboard, Monitor, Image, ListVideo, Grid2X2, Shield, Plug, ChevronDown, FolderTree, Plus, type LucideIcon } from "lucide-react";
 import { usePlatformAdmin, useStore } from '@/lib/store';
 import markAsset from "@/assets/screenflow-mark.webp.asset.json";
 import { ThemeToggle } from '@/components/theme-toggle';
@@ -24,9 +24,6 @@ const nav: readonly NavEntry[] = [
   { title: "Playlists", url: "/playlists", icon: ListVideo },
   { title: "Murs d’images", url: "/video-walls", icon: Grid2X2 },
   { title:'Intégrations',url:'/integrations',icon:Plug },
-  { title:'Équipe',url:'/team',icon:Users },
-  { title: "Paramètres", url: "/settings", icon: Settings },
-  { title: 'Abonnement', url: '/subscription', icon: CreditCard },
 ];
 
 export function NavLinks({ currentUrl, path, onNavigate }: { currentUrl: string | undefined; path: string; onNavigate: () => void }) {
