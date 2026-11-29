@@ -1,6 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
-import { ListVideo, Plus, GripVertical, Trash2, ArrowLeft, Globe, Users, MonitorPlay, Settings2, Check, Save, Minus } from "lucide-react";
+import { ListVideo, Plus, GripVertical, Trash2, ArrowLeft, Globe, Users, MonitorPlay, Settings2, Check, Save, Minus, Play } from "lucide-react";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { toast } from "sonner";
 import { PageHeader, EmptyState } from "@/components/app-shell";
@@ -16,6 +16,7 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { resolveAssignmentTargets, resolvePlaylistAudience, sameAssignmentSelection } from "@/lib/assignment-targets";
 import { PlaylistMusicPanel } from "@/components/screen-music-panel";
 import { SlideTransitionSelect } from '@/components/slide-transition-select';
+import { PlaylistPreviewDialog } from '@/components/playlist-preview';
 import { PlaylistTickerPanel } from '@/components/playlist-ticker-panel';
 import { DEFAULT_TICKER } from '@/lib/ticker';
 import type { SlideTransition } from '@/lib/slide-transition';
@@ -96,6 +97,7 @@ function Editor({ playlist, onBack }: { playlist: Playlist; onBack: () => void }
   const [transition, setTransition] = useState<SlideTransition>(playlist.slideTransition ?? 'default');
   const [savingTransition, setSavingTransition] = useState(false);
   const [items, setItems] = useState<PlaylistItem[]>(playlist.items);
+  const [previewOpen, setPreviewOpen] = useState(false);
   const [query, setQuery] = useState("");
   const [kind, setKind] = useState<"all" | "image" | "video" | "webpage">("all");
   const shown = media.filter((m) => (kind === "all" || m.type === kind) && m.name.toLowerCase().includes(query.trim().toLowerCase()));
@@ -155,7 +157,7 @@ function Editor({ playlist, onBack }: { playlist: Playlist; onBack: () => void }
         </div>
         <TabsContent value="content" className="py-6">
         <div className="grid gap-x-8 gap-y-0 md:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
-          <section aria-label="Ordre de diffusion" className="order-1 min-w-0 pb-5 md:order-none md:pt-11"><h2 className="min-w-0 truncate text-lg font-semibold">Ordre de diffusion</h2></section>
+          <section aria-label="Ordre de diffusion" className="order-1 min-w-0 pb-5 md:order-none md:pt-11"><div className="flex min-w-0 items-center justify-between gap-3"><h2 className="min-w-0 truncate text-lg font-semibold">Ordre de diffusion</h2>{items.length ? <Button variant="outline" size="sm" className="shrink-0" onClick={() => setPreviewOpen(true)}><Play className="size-4" />Prévisualiser</Button> : null}</div></section>
           <section aria-label="Ajouter des médias" className="order-4 min-w-0 pb-4 md:order-none lg:border-l lg:border-border lg:pl-8">
             <div className="mb-4 flex flex-wrap gap-1" role="group" aria-label="Type de média">{(["all","image","video","webpage"] as const).map((t) => <Button key={t} size="sm" variant={kind === t ? "default" : "outline"} aria-pressed={kind === t} className="h-7 px-2 text-xs" onClick={() => setKind(t)}>{t === "all" ? "Tous" : t === "image" ? "Images" : t === "video" ? "Vidéos" : "Pages web"}</Button>)}</div>
             <h2 className="mb-3 text-lg font-semibold">Ajouter des médias</h2>
@@ -270,6 +272,7 @@ function Editor({ playlist, onBack }: { playlist: Playlist; onBack: () => void }
           </div>
         </TabsContent>
       </Tabs>
+      <PlaylistPreviewDialog open={previewOpen} onOpenChange={setPreviewOpen} name={playlist.name} items={items} media={media} rotation={0} transition={playlist.slideTransition ?? 'default'} overlay={null} />
     </div>
   );
 }
