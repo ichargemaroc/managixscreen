@@ -1,10 +1,11 @@
 import { Link, useRouterState } from "@tanstack/react-router";
-import { useEffect, useState, type ReactNode } from "react";
-import { LayoutDashboard, Monitor, Image, ListVideo, Grid2X2, Shield, Plug, ChevronDown, FolderTree, Plus, type LucideIcon } from "lucide-react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
+import { LayoutDashboard, Monitor, Image, ListVideo, Grid2X2, Shield, Plug, ChevronDown, FolderTree, PanelLeft, Plus, type LucideIcon } from "lucide-react";
 import { usePlatformAdmin, useStore } from '@/lib/store';
 import markAsset from "@/assets/screenflow-mark.webp.asset.json";
 import { ThemeToggle } from '@/components/theme-toggle';
 import { AccountMenu } from '@/components/account-menu';
+import { cn } from '@/lib/utils';
 import {
   Sidebar, SidebarContent, SidebarFooter, SidebarGroup, SidebarGroupContent, SidebarHeader,
   SidebarMenu, SidebarMenuButton, SidebarMenuItem, SidebarProvider, SidebarTrigger, SidebarInset, useSidebar,
@@ -209,19 +210,49 @@ function CloseMobileMenuOnNavigate({ path }: { path: string }) {
 export function AppShell({ children }: { children: ReactNode }) {
   const [menuPinned, setMenuPinned] = useState(false);
   const [menuHovered, setMenuHovered] = useState(false);
+  const hoverTimer = useRef<number | null>(null);
   const path = useRouterState({ select: (r) => r.location.pathname });
   const flatUrls = nav.flatMap((n) => (n.children ? n.children.map((c) => c.url) : [n.url]));
   const currentUrl = flatUrls.find((u) => (u === "/" ? path === "/" : path.startsWith(u)));
-  // A pinned menu (opened with the header button) must survive navigation; only the
-  // hover-opened preview closes when the pointer leaves or a link is clicked.
+  // A locked menu (icon pressed) must survive navigation; the hover-opened
+  // preview closes when the pointer leaves the menu or the logo row.
   const menuOpen = menuPinned || menuHovered;
   const closeMenu = () => setMenuHovered(false);
+  const cancelHoverClose = () => {
+    if (hoverTimer.current !== null) {
+      window.clearTimeout(hoverTimer.current);
+      hoverTimer.current = null;
+    }
+  };
+  const openByHover = () => {
+    cancelHoverClose();
+    setMenuHovered(true);
+  };
+  // The lock icon lives in the header, above the menu: closing the instant the
+  // pointer left the menu would hide it before a click could reach it.
+  const scheduleHoverClose = () => {
+    cancelHoverClose();
+    hoverTimer.current = window.setTimeout(() => setMenuHovered(false), 250);
+  };
+  useEffect(() => cancelHoverClose, []);
+  const toggleMenuLock = () => {
+    if (menuPinned) {
+      setMenuPinned(false);
+      setMenuHovered(false);
+    } else {
+      setMenuPinned(true);
+    }
+  };
   return (
     <SidebarProvider open={menuOpen} onOpenChange={setMenuPinned} className="console-shell bg-sidebar pt-20">
       <header className="fixed inset-x-0 top-0 z-20 flex h-20 items-center justify-between bg-sidebar text-sidebar-foreground pr-5 md:pr-8">
         {/* The mark stays on the navigation icon axis; the name follows only
             while the desktop menu is expanded. */}
-        <div className="flex items-center gap-2">
+        <div
+          className="flex items-center"
+          onPointerEnter={(event) => { if (event.pointerType !== "touch") cancelHoverClose(); }}
+          onPointerLeave={(event) => { if (event.pointerType !== "touch") scheduleHoverClose(); }}
+        >
           <Link
             to="/"
             className={`flex items-center pl-6 transition-[padding,gap] duration-200 motion-reduce:transition-none ${menuOpen ? "md:gap-3 md:pl-[27px]" : "md:gap-0 md:pl-3"}`}
@@ -230,7 +261,25 @@ export function AppShell({ children }: { children: ReactNode }) {
             <img src={markAsset.url} alt="" className="size-8 shrink-0" />
             <span aria-hidden={!menuOpen} className={`hidden overflow-hidden whitespace-nowrap font-display text-xl font-medium text-sidebar-foreground transition-[width,opacity] duration-200 motion-reduce:transition-none md:block ${menuOpen ? "w-28 opacity-100" : "w-0 opacity-0"}`}>ScreenFlow</span>
           </Link>
-          <SidebarTrigger aria-label="Ouvrir ou fermer le menu" title="Ouvrir ou fermer le menu" className="size-10" />
+          {/* Mobile: the menu is a slide-over, so its button stays available to open it. */}
+          <SidebarTrigger aria-label="Ouvrir ou fermer le menu" title="Ouvrir ou fermer le menu" className="size-10 md:hidden" />
+          {/* Desktop: the icon shows only while the menu is open, and locks or
+              releases it so the menu keeps its width across navigation. */}
+          <span className={`hidden overflow-hidden transition-[width,opacity] duration-200 motion-reduce:transition-none md:block ${menuOpen ? "w-12 opacity-100" : "w-0 opacity-0"}`}>
+            <button
+              type="button"
+              onClick={toggleMenuLock}
+              aria-pressed={menuPinned}
+              aria-label={menuPinned ? "Débloquer le menu" : "Bloquer le menu ouvert"}
+              title={menuPinned ? "Débloquer le menu" : "Bloquer le menu ouvert"}
+              className={cn(
+                "ml-2 flex size-10 items-center justify-center rounded-xl transition-colors duration-200 motion-reduce:transition-none",
+                menuPinned ? "bg-accent text-accent-foreground" : "text-muted-foreground hover:bg-accent/60 hover:text-foreground",
+              )}
+            >
+              <PanelLeft className="size-5 shrink-0" />
+            </button>
+          </span>
         </div>
         <div className="flex items-center gap-2">
           <ThemeToggle />
@@ -238,8 +287,8 @@ export function AppShell({ children }: { children: ReactNode }) {
         </div>
       </header>
       <Sidebar collapsible="icon"
-        onPointerEnter={(event) => { if (event.pointerType === "mouse") setMenuHovered(true); }}
-        onPointerLeave={(event) => { if (event.pointerType === "mouse") setMenuHovered(false); }}>
+        onPointerEnter={(event) => { if (event.pointerType !== "touch") openByHover(); }}
+        onPointerLeave={(event) => { if (event.pointerType !== "touch") scheduleHoverClose(); }}>
         <SidebarHeader className="md:hidden">
           <div className="flex h-16 items-center gap-3 px-3">
             <img src={markAsset.url} alt="" className="size-8 shrink-0" />
