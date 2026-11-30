@@ -1,7 +1,8 @@
 import { z } from 'zod';
+import { cleanStreamUrl } from './live-stream';
 
 export function webpageUrl(input: string): string {
-  const url = new URL(input.trim());
+  const url = new URL(cleanStreamUrl(input));
   const host = url.hostname.toLowerCase().replace(/^\[|\]$/g, '');
   if (!['https:', 'http:'].includes(url.protocol) || url.username || url.password || !host ||
     host === 'localhost' || host.endsWith('.localhost') || host.endsWith('.local') || host === '::1' || host === '0.0.0.0' ||

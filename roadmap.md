@@ -1,3 +1,7 @@
+## Lecture M3U8
+- [x] Corriger les liens copiés avec caractères invisibles, démarrer explicitement la vidéo et borner l’attente ; 37 tests réussis, aperçu connecté et surface du lecteur HLS vérifiés avec vidéo 1920 px et temps avançant, sans modifier les médias du compte.
+- [ ] Diffusion du flux TV5 enregistré : le diffuseur retourne HTTP 403 et limite l’origine ; une adresse autorisée est nécessaire. Validation Android physique : nouvel APK et TV indisponibles ici.
+
 ## Transitions des playlists insérées
 - [x] Conserver la transition générale de la playlist source, respecter les transitions propres aux médias et corriger les blocs déjà insérés ainsi que leur aperçu ; fondu individuel et Zoom hérité vérifiés sur un lecteur web réellement jumelé, ancien bloc puis nouvel ajout, persistance après rechargement, données temporaires supprimées ; 434 tests réussis.
 
