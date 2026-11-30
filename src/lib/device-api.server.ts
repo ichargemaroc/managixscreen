@@ -5,6 +5,7 @@ import { wallPlaybackSchema } from "@/lib/video-wall";
 import { webpageUrl } from './webpage';
 import { deviceEntitlementSchema } from './billing';
 import { zoneSchema } from './multi-zone';
+import { defaultMusicSettings, MUSIC_MAX_BYTES } from './background-music';
 
 const registration = z.object({ device_name: z.string().trim().max(120).default("Android TV"), device_metadata: z.record(z.string(), z.union([z.string().max(200), z.number(), z.boolean()])).default({}) }).strict();
 
@@ -77,8 +78,26 @@ export async function handleDeviceRequest(request: Request, operation: "request"
       // An assigned wall is an explicit playback mode, even when stopped or without media.
       // Media ID, not control revision, keys the offline cache so pause/resume never redownloads.
       const manifest = { ...base, wall, playlist: wall ? wallMedia ? { id: wall.id, name: wall.name, updated_at: wallMedia.type === 'webpage' ? `${wallMedia.id}:${wallMedia.webpage_url ?? ''}:${wallMedia.refresh_minutes}:${wallMedia.webpage_fullscreen}` : wallMedia.id, items: [{ id: wallMedia.id, position: 0, display_duration: wallMedia.duration ?? 10, media: wallMedia }] } : null : layout ? null : base.playlist };
+      // Library tracks form the playlist's music sequence; ownership is re-checked against the screen's playlist owner.
+      const musicPlaylistId = !wall && !layout ? base.playlist?.id : undefined;
+      let libraryTracks: { id: string; name: string; size: number; path: string }[] = [];
+      let musicSettings: { enabled: boolean; volume: number; pause_on_video: boolean } | null = null;
+      if (musicPlaylistId) {
+        const owner = await supabaseAdmin.from('playlists').select('user_id').eq('id', musicPlaylistId).single();
+        if (owner.error) throw new Error('Music unavailable');
+        const [rows, settings] = await Promise.all([
+          supabaseAdmin.from('playlist_music_tracks').select('position,media!inner(id,name,size,path,type,user_id)').eq('playlist_id', musicPlaylistId).eq('media.user_id', owner.data.user_id).eq('media.type', 'audio').order('position'),
+          supabaseAdmin.from('playlist_music').select('enabled,volume,pause_on_video').eq('playlist_id', musicPlaylistId).maybeSingle(),
+        ]);
+        if (rows.error || settings.error) throw new Error('Music unavailable');
+        libraryTracks = rows.data.flatMap(row => row.media && row.media.size > 0 && row.media.size <= MUSIC_MAX_BYTES ? [{ id: row.media.id, name: row.media.name, size: row.media.size, path: row.media.path }] : []);
+        musicSettings = settings.data;
+      }
+      const baseMusic = manifest.background_music;
+      const settingsForTracks = musicSettings ?? (baseMusic ? { enabled: baseMusic.enabled, volume: baseMusic.volume, pause_on_video: baseMusic.pause_on_video } : defaultMusicSettings);
+      const musicQueue = libraryTracks.length ? [...(musicSettings && baseMusic ? [baseMusic] : []), ...libraryTracks.map(t => ({ ...settingsForTracks, ...t }))] : baseMusic ? [baseMusic] : [];
       // Unsigned fingerprint: unchanged assignments skip URL signing and player re-downloads.
-      const fingerprint = await hashDeviceToken(JSON.stringify({ manifest, layout, entitlement }));
+      const fingerprint = await hashDeviceToken(JSON.stringify({ manifest, layout, entitlement, musicQueue }));
       const known = contentRequest.parse(parsedBody).known;
       if (known === fingerprint) {
         const { data: synced, error: syncError } = await supabaseAdmin.rpc("device_record_sync", { p_device: input.device_id, p_hash: hash });
@@ -98,9 +117,7 @@ export async function handleDeviceRequest(request: Request, operation: "request"
         download.protocol = publicUrl.protocol; download.host = publicUrl.host;
         return { ...item, media: { ...metadata, download_url: download.toString() } };
       };
-      const signMusic = async () => {
-        if (!manifest.background_music) return null;
-        const { path, ...track } = manifest.background_music;
+      const signTrack = async ({ path, ...track }: (typeof musicQueue)[number]) => {
         const signed = await supabaseAdmin.storage.from('media').createSignedUrl(path, 3600);
         const publicHost = import.meta.env['VITE_SUPABASE_URL'];
         if (signed.error || !signed.data?.signedUrl || !publicHost) throw new Error('Music unavailable');
@@ -108,11 +125,11 @@ export async function handleDeviceRequest(request: Request, operation: "request"
         url.protocol = host.protocol; url.host = host.host;
         return { ...track, download_url: url.toString() };
       };
-      const [items, backgroundMusic, overlay] = await Promise.all([Promise.all((manifest.playlist?.items ?? []).map(signItem)), signMusic(), manifest.image_overlay ? signItem({ id: manifest.image_overlay.media.id, position: 0, display_duration: 1, media: manifest.image_overlay.media }) : null]);
+      const [items, musicTracks, overlay] = await Promise.all([Promise.all((manifest.playlist?.items ?? []).map(signItem)), Promise.all(musicQueue.map(signTrack)), manifest.image_overlay ? signItem({ id: manifest.image_overlay.media.id, position: 0, display_duration: 1, media: manifest.image_overlay.media }) : null]);
       const signedLayout = layout ? { ...layout,zones:await Promise.all(layout.zones.map(async zone => ({ ...zone,playlist:zone.playlist ? { ...zone.playlist,items:await Promise.all(zone.playlist.items.map(signItem)) } : null }))) } : null;
       const { data: synced, error: syncError } = await supabaseAdmin.rpc("device_record_sync", { p_device: input.device_id, p_hash: hash });
       if (syncError) return reply({ error: "Appareil non autorisé" }, 401);
-      return reply({ ...manifest, image_overlay: overlay && manifest.image_overlay ? { settings: manifest.image_overlay.settings, media: overlay.media } : null, background_music: backgroundMusic, layout:signedLayout, entitlement, playlist: manifest.playlist ? { ...manifest.playlist, items } : null, server_time: new Date().toISOString(), last_sync_at: synced, fingerprint, download_urls_expire_in: 3600 });
+      return reply({ ...manifest, image_overlay: overlay && manifest.image_overlay ? { settings: manifest.image_overlay.settings, media: overlay.media } : null, background_music: musicTracks[0] ?? null, music_tracks: musicTracks.length > 1 ? musicTracks : undefined, layout:signedLayout, entitlement, playlist: manifest.playlist ? { ...manifest.playlist, items } : null, server_time: new Date().toISOString(), last_sync_at: synced, fingerprint, download_urls_expire_in: 3600 });
     }
     if (operation === "commands") {
       const { data, error } = await supabaseAdmin.rpc("device_poll_commands", { p_device: input.device_id, p_hash: hash });

@@ -1,12 +1,13 @@
 import { useRef, useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { Music2, Upload, Trash2, Save } from 'lucide-react';
+import { Music2, Upload, Trash2, Save, ArrowUp, ArrowDown, Plus } from 'lucide-react';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
 import { Label } from '@/components/ui/label';
 import { Slider } from '@/components/ui/slider';
 import { Switch } from '@/components/ui/switch';
-import { screenMusicOptions, saveScreenMusic, removeScreenMusic, playlistMusicOptions, savePlaylistMusic, removePlaylistMusic, formatBytes } from '@/lib/store';
+import { screenMusicOptions, saveScreenMusic, removeScreenMusic, playlistMusicOptions, savePlaylistMusic, removePlaylistMusic, formatBytes, formatDuration, useStore, playlistMusicTracksOptions, savePlaylistMusicTracks } from '@/lib/store';
 import { defaultMusicSettings, validateMusicFile, type MusicSettings } from '@/lib/background-music';
 
 type Target = { kind: 'screen' | 'playlist'; id: string };
@@ -16,7 +17,43 @@ export function ScreenMusicPanel({ screenId }: { screenId: string }) {
 }
 
 export function PlaylistMusicPanel({ playlistId }: { playlistId: string }) {
-  return <MusicPanel target={{ kind: 'playlist', id: playlistId }} />;
+  return <><MusicPanel target={{ kind: 'playlist', id: playlistId }} /><LibraryTracks playlistId={playlistId} /></>;
+}
+
+function LibraryTracks({ playlistId }: { playlistId: string }) {
+  const { audio } = useStore(); const client = useQueryClient();
+  const query = useQuery(playlistMusicTracksOptions(playlistId));
+  const [busy, setBusy] = useState(false); const [pick, setPick] = useState('');
+  const tracks = query.data ?? [];
+  const save = async (ids: string[]) => {
+    setBusy(true);
+    try { await savePlaylistMusicTracks(playlistId, ids); await client.invalidateQueries({ queryKey: ['playlist-music-tracks', playlistId] }); toast.success('Playlist musicale enregistrée'); }
+    catch (e) { toast.error(e instanceof Error ? e.message : 'Échec de l’enregistrement.'); }
+    finally { setBusy(false); }
+  };
+  const ids = tracks.map(t => t.mediaId);
+  const move = (i: number, d: number) => { const next = [...ids]; const [x] = next.splice(i, 1); if (x) next.splice(i + d, 0, x); void save(next); };
+  const available = audio.filter(a => !ids.includes(a.id));
+  return <section className="mt-8 space-y-4 border-t pt-6" aria-label="Playlist musicale">
+    <h2 className="flex items-center gap-2 font-display text-lg font-semibold"><Music2 className="size-5 text-primary" /> Playlist musicale</h2>
+    <p className="text-sm text-muted-foreground">Morceaux de la médiathèque joués à la suite, en boucle, après la musique importée ci-dessus. Volume et coupure pendant les vidéos suivent les réglages ci-dessus.</p>
+    {query.isError ? <p role="alert" className="text-sm text-destructive">Musiques indisponibles.</p> : tracks.length === 0 ? <p className="text-sm text-muted-foreground">Aucun morceau sélectionné.</p> :
+      <ol className="divide-y border-y">{tracks.map((t, i) => <li key={t.mediaId} className="grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-3 py-2">
+        <span className="w-6 text-right text-sm tabular-nums text-muted-foreground">{i + 1}</span>
+        <div className="min-w-0"><p className="truncate text-sm font-medium">{t.name}</p><p className="text-xs text-muted-foreground">{formatBytes(t.size)}{t.duration ? ` · ${formatDuration(t.duration)}` : ''}</p></div>
+        <div className="flex shrink-0">
+          <Button size="icon" variant="ghost" aria-label={`Monter ${t.name}`} disabled={busy || i === 0} onClick={() => move(i, -1)}><ArrowUp /></Button>
+          <Button size="icon" variant="ghost" aria-label={`Descendre ${t.name}`} disabled={busy || i === tracks.length - 1} onClick={() => move(i, 1)}><ArrowDown /></Button>
+          <Button size="icon" variant="ghost" aria-label={`Retirer ${t.name}`} disabled={busy} onClick={() => void save(ids.filter(id => id !== t.mediaId))}><Trash2 /></Button>
+        </div>
+      </li>)}</ol>}
+    {audio.length === 0 ? <p className="text-sm text-muted-foreground">Importez des MP3 dans la Médiathèque pour les ajouter ici.</p> :
+      <div className="flex flex-wrap gap-2">
+        <Select value={pick} onValueChange={setPick} disabled={busy || !available.length}><SelectTrigger className="min-w-0 flex-1 sm:max-w-sm" aria-label="Morceau à ajouter"><SelectValue placeholder={available.length ? 'Choisir un morceau…' : 'Tous les morceaux sont ajoutés'} /></SelectTrigger>
+          <SelectContent>{available.map(a => <SelectItem key={a.id} value={a.id}>{a.name}</SelectItem>)}</SelectContent></Select>
+        <Button type="button" variant="outline" disabled={busy || !pick} onClick={() => { void save([...ids, pick]); setPick(''); }}><Plus />Ajouter</Button>
+      </div>}
+  </section>;
 }
 
 function MusicPanel({ target }: { target: Target }) {

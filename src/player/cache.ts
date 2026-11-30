@@ -29,8 +29,13 @@ export async function readContent(): Promise<Content | null> {
   return entitlement.success ? { ...parsed.data, entitlement: entitlement.data } : parsed.data;
 }
 export async function saveEntitlement(screenId: string, value: z.infer<typeof deviceEntitlementSchema>) { await write('state', `entitlement:${screenId}`, deviceEntitlementSchema.parse(value)); }
-export async function cachedMusic(content: Content) {
-  return content.background_music ? read<Blob>('media', musicCacheKey(content.background_music)) : undefined;
+/** Ordered music queue: the library sequence when present, else the single background track. */
+export function musicQueue(content: Content) {
+  return content.music_tracks?.length ? content.music_tracks : content.background_music ? [content.background_music] : [];
+}
+export async function cachedMusic(content: Content, index = 0) {
+  const track = musicQueue(content)[index];
+  return track ? read<Blob>('media', musicCacheKey(track)) : undefined;
 }
 export async function cachedMedia(content: Content, item: Item) {
   const stored = await read<Blob>("media", cacheKey(content, item)) ?? await read<Blob>("media", legacyCacheKey(content, item));
@@ -69,9 +74,10 @@ async function storeContent(content: Content, progress: (done: number, total: nu
     }
   };
   await Promise.all(Array.from({ length: Math.min(3, items.length) }, worker));
-  if (content.background_music && !await cachedMusic(content)) {
-    const blob = await downloadMediaBlob(content.background_music.download_url);
-    await write('media', musicCacheKey(content.background_music), blob);
+  for (const track of musicQueue(content)) {
+    if (await read<Blob>('media', musicCacheKey(track))) continue;
+    const blob = await downloadMediaBlob(track.download_url);
+    await write('media', musicCacheKey(track), blob);
   }
   await write("state", "manifest", content);
   // Prune only after the replacement is durably committed.
@@ -79,7 +85,7 @@ async function storeContent(content: Content, progress: (done: number, total: nu
   try { await new Promise<void>((resolve, reject) => {
     const tx = db.transaction("media", "readwrite"); const store = tx.objectStore("media");
     const keep = new Set(items.map((item) => cacheKey(content, item)));
-    if (content.background_music) keep.add(musicCacheKey(content.background_music));
+    for (const track of musicQueue(content)) keep.add(musicCacheKey(track));
     const req = store.openCursor(); req.onsuccess = () => { const cursor = req.result; if (!cursor) return; if (!keep.has(String(cursor.key))) cursor.delete(); cursor.continue(); };
     tx.oncomplete = () => resolve(); tx.onerror = () => reject(tx.error);
   }); } finally { db.close(); }

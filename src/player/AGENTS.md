@@ -10,3 +10,5 @@
 - On restart, recover server-confirmed pairing for saved identities even after the code expires; expired sessions only poll status every 30 seconds and never automatically enroll again.
 - Webpage failures send allow-listed codes (net_/http_/ssl_/timeout/plugin codes) through heartbeat playback_status.error for ten minutes and stay visible on the TV five seconds before skipping; native main-frame errors retry once and certificate errors are cancelled, never bypassed.
 - Once a webpage has loaded, later native or frame errors never cut its display slot short; only failures before first display (or native Back) skip it.
+
+- Library MP3s are media type 'audio' (never playlist_items); playlists reference them via playlist_music_tracks, devices get an ordered music_tracks queue and background_music stays the first track for older players.

@@ -43,17 +43,17 @@ export type Screen = {
   overlayMediaId?: string | null; overlaySettings?: OverlaySettings | null;
 };
 export type DeviceCommand = { id: string; screenId: string; command: z.infer<typeof deviceCommand>; status: string; createdAt: string; deliveredAt: string | null; acknowledgedAt: string | null; expiresAt: string; error: string | null; wallId: string | null; testId: string | null; payload: unknown };
-export type Media = { id: string; name: string; type: "image" | "video" | "webpage"; size: number; duration: number | null; url: string; thumbnailUrl?: string; path: string; createdAt: string; folderId?: string | null; refreshMinutes?: number; fullscreen?: boolean };
+export type Media = { id: string; name: string; type: "image" | "video" | "webpage" | "audio"; size: number; duration: number | null; url: string; thumbnailUrl?: string; path: string; createdAt: string; folderId?: string | null; refreshMinutes?: number; fullscreen?: boolean };
 export type PlaylistItem = { id: string; mediaId: string; duration: number; schedule?: ItemSchedule | null; transition?: SlideTransition | null; blockPlaylistId?: string | null; blockInstanceId?: string | null };
 export type Playlist = { id: string; name: string; description: string; items: PlaylistItem[]; createdAt: string; slideTransition?: SlideTransition; ticker?: Ticker; screenId?: string | null };
 /** Playlists owned by one TV are private to it: hidden from shared lists, deleted with the TV. */
 export const sharedPlaylists = <T extends { screenId?: string | null }>(list: T[]) => list.filter((p) => !p.screenId);
-type State = { groups: Group[]; screens: Screen[]; media: Media[]; playlists: Playlist[]; commands: DeviceCommand[]; walls: VideoWall[]; wallEvents: { id: string; wall_id: string; action: string; effective_at: string; created_at: string }[] };
+type State = { groups: Group[]; screens: Screen[]; media: Media[]; audio: Media[]; playlists: Playlist[]; commands: DeviceCommand[]; walls: VideoWall[]; wallEvents: { id: string; wall_id: string; action: string; effective_at: string; created_at: string }[] };
 type Ctx = State & { loading: boolean; loadError: boolean; retry: () => void; refresh: () => void };
 
 const StoreCtx = createContext<Ctx | null>(null);
 
-const EMPTY: State = { groups: [], screens: [], media: [], playlists: [], commands: [], walls: [], wallEvents: [] };
+const EMPTY: State = { groups: [], screens: [], media: [], audio: [], playlists: [], commands: [], walls: [], wallEvents: [] };
 
 // Cache private links only in the session QueryClient, below their one-hour expiry.
 // Transformations are encoded into signed tokens: rewriting an original URL does not resize it.
@@ -149,7 +149,7 @@ export async function fetchAll(queryClient: QueryClient, scope: StoreScope = 'me
   for (const r of [groups, screens, media, playlists, items, members, sessions, telemetry, commands, walls, wallMembers, wallEvents, entitlements]) {
     if (r.error) throw r.error;
   }
-  const mediaUrls = scope === 'media' ? await loadMediaUrls(queryClient, media.data ?? []) : new Map<string, { url: string; thumbnailUrl: string }>();
+  const mediaUrls = scope === 'media' ? await loadMediaUrls(queryClient, (media.data ?? []).filter(m => m.type !== 'audio')) : new Map<string, { url: string; thumbnailUrl: string }>();
   const mediaRows = (media.data ?? []).map((m) => ({
       id: m.id, name: m.name, type: m.type as Media['type'], size: m.size,
       duration: m.duration, path: m.path, folderId: m.folder_id ?? null, url: m.type === 'webpage' ? m.webpage_url ?? '' : mediaUrls.get(m.path)?.url ?? '', createdAt: m.created_at,
@@ -182,7 +182,9 @@ export async function fetchAll(queryClient: QueryClient, scope: StoreScope = 'me
       playbackStatus: telemetry.data?.find((t) => sessions.data?.some((p) => p.screen_id === s.id && p.device_id === t.device_id))?.playback_status ?? {},
     })),
     commands: (commands.data ?? []).map((c) => ({ id: c.id, screenId: c.screen_id, command: c.command as DeviceCommand["command"], status: c.status, createdAt: c.created_at, deliveredAt: c.delivered_at, acknowledgedAt: c.acknowledged_at, expiresAt: c.expires_at, error: c.error_message, wallId: c.wall_id, testId: c.test_id, payload: c.payload })),
-    media: mediaRows,
+    // Audio lives only in playlist music; keep it out of visual pickers.
+    media: mediaRows.filter(m => m.type !== 'audio'),
+    audio: mediaRows.filter(m => m.type === 'audio'),
     playlists: (playlists.data ?? []).map((p) => ({ id: p.id, name: p.name, description: p.description, items: itemsByPlaylist.get(p.id) ?? [], createdAt: p.created_at, slideTransition: slideTransitionSchema.catch('default').parse(p.slide_transition), ticker: parseTicker(p.ticker), screenId: p.screen_id ?? null })),
   };
 }
@@ -418,6 +420,64 @@ export async function addMedia(file: File, type: "image" | "video", duration: nu
     await supabase.storage.from("media").remove([path]);
     throw error;
   }
+}
+
+export async function addAudioMedia(file: File) {
+  await validateMusicFile(file);
+  const uidValue = await userId();
+  const path = `${uidValue}/${mediaStorageFilename(file.name, crypto.randomUUID())}`;
+  const { error: upErr } = await supabase.storage.from("media").upload(path, file, { contentType: 'audio/mpeg' });
+  if (upErr) throw upErr;
+  const duration = await readAudioDuration(file);
+  const { error } = await supabase.from("media").insert({ user_id: uidValue, name: file.name, type: 'audio', size: file.size, duration, path });
+  if (error) { await supabase.storage.from("media").remove([path]); throw error; }
+}
+
+function readAudioDuration(file: File) {
+  return new Promise<number | null>((resolve) => {
+    const url = URL.createObjectURL(file); const a = document.createElement('audio');
+    const done = (v: number | null) => { URL.revokeObjectURL(url); resolve(v); };
+    a.preload = 'metadata'; a.onloadedmetadata = () => done(Number.isFinite(a.duration) ? a.duration : null); a.onerror = () => done(null); a.src = url;
+  });
+}
+
+export type PlaylistMusicTrack = { mediaId: string; name: string; size: number; duration: number | null };
+export const playlistMusicTracksOptions = (playlistId: string) => queryOptions({
+  queryKey: ['playlist-music-tracks', playlistId], staleTime: 30_000,
+  queryFn: async (): Promise<PlaylistMusicTrack[]> => {
+    const { data, error } = await supabase.from('playlist_music_tracks').select('media_id,position,media(name,size,duration)').eq('playlist_id', playlistId).order('position');
+    if (error) throw new Error('Musiques indisponibles. Réessayez.');
+    return (data ?? []).flatMap(row => row.media ? [{ mediaId: row.media_id, name: row.media.name, size: row.media.size, duration: row.media.duration }] : []);
+  },
+});
+
+/** Replaces the ordered library tracks of a playlist's music. */
+export async function savePlaylistMusicTracks(playlistId: string, mediaIds: string[]) {
+  const owner = await userId();
+  const removed = await supabase.from('playlist_music_tracks').delete().eq('playlist_id', playlistId).not('media_id', 'in', `(${mediaIds.length ? mediaIds.join(',') : '00000000-0000-0000-0000-000000000000'})`);
+  if (removed.error) throw new Error('Les musiques n’ont pas pu être enregistrées.');
+  if (mediaIds.length) {
+    const { error } = await supabase.from('playlist_music_tracks').upsert(mediaIds.map((media_id, position) => ({ playlist_id: playlistId, media_id, position, user_id: owner })), { onConflict: 'playlist_id,media_id' });
+    if (error) throw new Error('Les musiques n’ont pas pu être enregistrées.');
+  }
+  await refreshPlaylistScreens(playlistId);
+}
+
+/** Appends library tracks to a playlist's music, keeping existing order. */
+export async function appendPlaylistMusicTracks(playlistId: string, mediaIds: string[]) {
+  const current = await supabase.from('playlist_music_tracks').select('media_id').eq('playlist_id', playlistId).order('position');
+  if (current.error) throw new Error('Les musiques n’ont pas pu être enregistrées.');
+  const ids = current.data.map(r => r.media_id);
+  await savePlaylistMusicTracks(playlistId, [...ids, ...mediaIds.filter(id => !ids.includes(id))]);
+}
+
+export async function removeTracksFromAllPlaylists(mediaIds: string[]) {
+  if (!mediaIds.length) return 0;
+  const { data, error } = await supabase.from('playlist_music_tracks').delete().in('media_id', mediaIds).select('playlist_id');
+  if (error) throw new Error('Les musiques n’ont pas pu être retirées.');
+  const playlists = [...new Set((data ?? []).map(r => r.playlist_id))];
+  await Promise.all(playlists.map(refreshPlaylistScreens));
+  return playlists.length;
 }
 
 export async function deleteMedia(m: Media) {

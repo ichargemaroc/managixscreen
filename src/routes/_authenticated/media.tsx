@@ -2,7 +2,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import { useRef, useState } from "react";
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { Image as ImageIcon, Upload, Trash2, FolderInput, FolderPlus, ListPlus, ListX, X, Check, ChevronLeft, ChevronRight } from "lucide-react";
+import { Image as ImageIcon, Upload, Trash2, FolderInput, FolderPlus, ListPlus, ListX, X, Check, ChevronLeft, ChevronRight, Music2 } from "lucide-react";
 import { toast } from "sonner";
 import { PageHeader, EmptyState } from "@/components/app-shell";
 import { Button } from "@/components/ui/button";
@@ -12,7 +12,7 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { mediaKind } from "@/lib/signage-rules";
-import { useStore, sharedPlaylists, formatBytes, formatDuration, addMedia, deleteMedia, renameMedia, savePlaylistItems, mediaPreviewOptions, mediaFoldersOptions, createMediaFolder, moveMediaToFolder, replaceMediaFile, type Media } from "@/lib/store";
+import { useStore, sharedPlaylists, formatBytes, formatDuration, addMedia, addAudioMedia, appendPlaylistMusicTracks, removeTracksFromAllPlaylists, deleteMedia, renameMedia, savePlaylistItems, mediaPreviewOptions, mediaFoldersOptions, createMediaFolder, moveMediaToFolder, replaceMediaFile, type Media } from "@/lib/store";
 import { WebpageEditor } from '@/components/webpage-editor';
 import { WebpagePreview } from '@/components/webpage-preview';
 import { MediaActionMenu } from '@/components/media-action-menu';
@@ -44,7 +44,8 @@ function readDuration(url: string) {
 }
 
 function MediaPage() {
-  const { media, playlists: allPlaylists, refresh } = useStore();
+  const { media: visualMedia, audio, playlists: allPlaylists, refresh } = useStore();
+  const media = [...visualMedia, ...audio];
   const playlists = sharedPlaylists(allPlaylists);
   const input = useRef<HTMLInputElement>(null);
   const [tab, setTab] = useState("all"); const [q, setQ] = useState(""); const [preview, setPreview] = useState<Media | null>(null);
@@ -109,11 +110,18 @@ function MediaPage() {
         setSelected(ids => ids.filter(id => !action.media.some(m => m.id === id)));
         toast.success(`${completed} fichier(s) supprimé(s)`);
       } else {
-        const targets = action.kind === 'add' ? playlists.filter(p => playlistIds.includes(p.id)) : affectedPlaylists;
+        const tracks = action.media.filter(m => m.type === 'audio').map(m => m.id);
+        const visuals = action.media.filter(m => m.type !== 'audio');
+        if (tracks.length) {
+          if (action.kind === 'add') for (const id of playlistIds) await appendPlaylistMusicTracks(id, tracks);
+          else await removeTracksFromAllPlaylists(tracks);
+          await queryClient.invalidateQueries({ queryKey: ['playlist-music-tracks'] });
+        }
+        const targets = !visuals.length ? (action.kind === 'add' ? playlists.filter(p => playlistIds.includes(p.id)) : []) : action.kind === 'add' ? playlists.filter(p => playlistIds.includes(p.id)) : affectedPlaylists;
         for (const playlist of targets) {
-          const next = action.kind === 'add'
-            ? addLibraryItems(playlist.items, action.media)
-            : removeLibraryItems(playlist.items, action.media.map(m => m.id));
+          const next = !visuals.length ? playlist.items : action.kind === 'add'
+            ? addLibraryItems(playlist.items, visuals)
+            : removeLibraryItems(playlist.items, visuals.map(m => m.id));
           if (next.length !== playlist.items.length) await savePlaylistItems(playlist.id, next);
           completed++;
         }
@@ -135,6 +143,7 @@ function MediaPage() {
     let added = 0;
     try {
       for (const f of Array.from(files)) {
+        if (/\.mp3$/i.test(f.name) || f.type === 'audio/mpeg') { await addAudioMedia(f); added++; continue; }
         const type = mediaKind(f.type, f.name);
         if (!type) { toast.error(`Format non pris en charge : ${f.name}`); continue; }
         let duration: number | null = null;
@@ -158,7 +167,7 @@ function MediaPage() {
 
   return (
     <div className="mx-auto max-w-7xl">
-      <PageHeader title="Médiathèque" description="Photos et vidéos disponibles pour vos playlists."
+      <PageHeader title="Médiathèque" description="Photos, vidéos et musiques disponibles pour vos playlists."
         action={<div className="flex gap-2"><WebpageEditor /><Button onClick={() => input.current?.click()} disabled={uploading}><Upload /> {uploading ? "Import en cours…" : "Importer"}</Button></div>} />
       <input ref={replaceInput} type="file" accept={replacing?.type === 'video' ? 'video/*,.mp4' : 'image/*'} hidden onChange={(e) => { void onReplace(e.target.files?.[0]); e.target.value = ''; }} />
       <Dialog open={!!moving} onOpenChange={open => { if (!open && !busy) setMoving(null); }}><DialogContent>
@@ -170,17 +179,17 @@ function MediaPage() {
         <div className="flex gap-2"><Input aria-label="Nom du nouveau dossier" placeholder="Nouveau dossier…" value={newFolder} onChange={e => setNewFolder(e.target.value)} /><Button variant="outline" disabled={!newFolder.trim()} onClick={() => void addFolder()}><FolderPlus />Créer</Button></div>
         <div className="flex justify-end gap-2"><Button variant="outline" disabled={busy} onClick={() => setMoving(null)}>Annuler</Button><Button disabled={busy} onClick={() => void applyMove()}><FolderInput />{busy ? 'En cours…' : 'Déplacer'}</Button></div>
       </DialogContent></Dialog>
-      <input ref={input} type="file" accept="image/*,video/*,.mp4" multiple hidden onChange={(e) => { onFiles(e.target.files); e.target.value = ""; }} />
+      <input ref={input} type="file" accept="image/*,video/*,.mp4,.mp3,audio/mpeg" multiple hidden onChange={(e) => { onFiles(e.target.files); e.target.value = ""; }} />
       {media.length === 0 ? (
         <div onDragOver={(e) => e.preventDefault()} onDrop={(e) => { e.preventDefault(); onFiles(e.dataTransfer.files); }}>
-          <EmptyState icon={ImageIcon} title="Bibliothèque vide" text="Glissez vos fichiers ici ou cliquez sur Importer. Formats image et vidéo acceptés."
+          <EmptyState icon={ImageIcon} title="Bibliothèque vide" text="Glissez vos fichiers ici ou cliquez sur Importer. Formats image, vidéo et MP3 acceptés."
             action={<Button onClick={() => input.current?.click()}><Upload /> Importer des médias</Button>} />
         </div>
       ) : (
         <>
           <div className="mb-6 flex min-w-0 flex-col gap-3 border-b border-border sm:flex-row sm:items-end sm:justify-between sm:gap-6">
             <Tabs className="min-w-0 overflow-x-auto" value={tab} onValueChange={value => { setTab(value); setPageNumber(1); }}><TabsList className="console-content-tabs" aria-label="Type de média">
-              <TabsTrigger value="all">Tous</TabsTrigger><TabsTrigger value="image">Photos</TabsTrigger><TabsTrigger value="video">Vidéos</TabsTrigger><TabsTrigger value="webpage">Pages Web</TabsTrigger>
+              <TabsTrigger value="all">Tous</TabsTrigger><TabsTrigger value="image">Photos</TabsTrigger><TabsTrigger value="video">Vidéos</TabsTrigger><TabsTrigger value="webpage">Pages Web</TabsTrigger><TabsTrigger value="audio">Musique</TabsTrigger>
             </TabsList></Tabs>
             <div className="mb-3 flex min-w-0 flex-wrap items-center gap-2">
               <Input className="h-10 min-w-0 flex-1 sm:w-44" aria-label="Rechercher un média" placeholder="Rechercher…" value={q} onChange={(e) => { setQ(e.target.value); setPageNumber(1); }} />
@@ -206,16 +215,16 @@ function MediaPage() {
                 <div className="relative">
                 {managing && <div className="absolute left-2 top-2 z-10 flex rounded bg-background p-2 shadow-sm"><Checkbox aria-label={`Sélectionner ${m.name}`} checked={selected.includes(m.id)} onCheckedChange={checked => setSelected(ids => checked ? [...new Set([...ids, m.id])] : ids.filter(id => id !== m.id))} /></div>}
                 <Button variant="ghost" aria-label={`Ouvrir ${m.name}`} className="relative block h-auto aspect-video w-full overflow-hidden rounded-none bg-muted p-0" onClick={() => setPreview(m)}>
-                  {m.type === 'webpage' ? <WebpageThumbnail url={m.url} name={m.name} /> : m.type === "image" ? <MediaThumbnail media={m} compact /> : <VideoThumbnail media={m} />}
+                  {m.type === 'webpage' ? <WebpageThumbnail url={m.url} name={m.name} /> : m.type === 'audio' ? <span className="flex size-full items-center justify-center bg-primary/10 text-primary"><Music2 className="size-10" aria-hidden /></span> : m.type === "image" ? <MediaThumbnail media={m} compact /> : <VideoThumbnail media={m} />}
                 </Button>
                 </div>
                 <div className="flex items-start justify-between gap-2 p-3">
                   <div className="min-w-0">
                     <p className="truncate text-sm font-medium">{m.name}</p>
-                    <p className="text-xs text-muted-foreground">{m.type === 'webpage' ? `Page Web · ${formatDuration(m.duration)}` : `${m.type === "image" ? "Photo" : "Vidéo"} · ${formatBytes(m.size)}`}{m.type === "video" ? ` · ${formatDuration(m.duration)}` : ""}</p>
+                    <p className="text-xs text-muted-foreground">{m.type === 'webpage' ? `Page Web · ${formatDuration(m.duration)}` : `${m.type === "image" ? "Photo" : m.type === 'audio' ? 'Musique' : "Vidéo"} · ${formatBytes(m.size)}`}{m.type === "video" || (m.type === 'audio' && m.duration) ? ` · ${formatDuration(m.duration)}` : ""}</p>
                   </div>
                   <div className="flex shrink-0 flex-col">{m.type === 'webpage' && <WebpageEditor key={`${m.id}:${m.url}`} media={m} />}
-                  <MediaActionMenu name={m.name} busy={busy} onAdd={() => openAction('add', [m])} onRemove={() => openAction('remove', [m])} onDelete={() => openAction('delete', [m])} onRename={() => { setRenaming(m); setName(m.name); }} onManage={() => { setManaging(true); setSelected([m.id]); }} onMove={() => { setTarget(m.folderId ?? 'none'); setMoving([m]); }} onReplace={m.type === 'webpage' ? undefined : () => { setReplacing(m); replaceInput.current?.click(); }} /></div>
+                  <MediaActionMenu name={m.name} busy={busy} onAdd={() => openAction('add', [m])} onRemove={() => openAction('remove', [m])} onDelete={() => openAction('delete', [m])} onRename={() => { setRenaming(m); setName(m.name); }} onManage={() => { setManaging(true); setSelected([m.id]); }} onMove={() => { setTarget(m.folderId ?? 'none'); setMoving([m]); }} onReplace={m.type === 'webpage' || m.type === 'audio' ? undefined : () => { setReplacing(m); replaceInput.current?.click(); }} /></div>
                 </div>
               </Card>
             ))}
@@ -268,5 +277,6 @@ function OriginalMediaPreview({ media }: { media: Media }) {
   const { data: url, isError } = useQuery(mediaPreviewOptions(media));
   if (isError) return <p role="alert" className="text-sm text-destructive">Aperçu indisponible.</p>;
   if (!url) return <p role="status" className="text-sm text-muted-foreground">Chargement…</p>;
+  if (media.type === 'audio') return <audio src={url} controls autoPlay className="w-full" aria-label={`Écouter ${media.name}`} />;
   return media.type === 'image' ? <img src={url} alt={media.name} className="w-full rounded-md" /> : <video src={url} controls autoPlay className="w-full rounded-md" />;
 }
