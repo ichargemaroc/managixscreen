@@ -272,7 +272,7 @@ function Editor({ playlist, onBack }: { playlist: Playlist; onBack: () => void }
           </div>
         </TabsContent>
       </Tabs>
-      <PlaylistPreviewDialog open={previewOpen} onOpenChange={setPreviewOpen} name={playlist.name} items={items} media={media} rotation={0} transition={playlist.slideTransition ?? 'default'} overlay={null} />
+      <PlaylistPreviewDialog open={previewOpen} onOpenChange={setPreviewOpen} name={playlist.name} items={items} media={media} rotation={0} transition={playlist.slideTransition ?? 'default'} overlay={null} playlistId={playlist.id} />
     </div>
   );
 }
