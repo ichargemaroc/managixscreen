@@ -1,7 +1,10 @@
 import { displayWebpageUrl, youtubeEmbedUrl } from '@/lib/webpage';
 import { isScreenflowDisplay,previewDisplayUrl } from '@/lib/integrations';
+import { isLiveStreamUrl } from '@/lib/live-stream';
+import { LiveStreamVideo } from './live-stream-video';
 
 export function WebpagePreview({ url, name, screen = false, onLoad }: { url: string; name: string; screen?: boolean; onLoad?: () => void }) {
+  if (isLiveStreamUrl(url)) return <div className={screen ? 'h-full w-full' : 'space-y-3'}><LiveStreamVideo url={url} muted={!screen} className={screen ? 'relative size-full bg-black' : 'relative h-96 w-full bg-black'} onState={state => { if (state === 'playing') onLoad?.(); }} />{!screen && <p className="text-sm text-muted-foreground">Flux TV en direct (HLS). Certains diffuseurs limitent l’accès par pays ou par site.</p>}</div>;
   let safe: string;let trusted=false;
   try { const origin=typeof window!=='undefined'?window.location.origin:'https://screenflow.live';trusted=isScreenflowDisplay(url,origin);safe=trusted?previewDisplayUrl(url,origin):displayWebpageUrl(url); } catch { return <p role="alert">URL non valide.</p>; }
   const youtube = !!youtubeEmbedUrl(url);

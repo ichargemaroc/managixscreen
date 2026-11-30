@@ -22,6 +22,7 @@ export function webpageFailureLabel(code: string): string {
   if (code.startsWith('http_')) return `le site a répondu avec l’erreur ${code.slice(5)}`;
   if (code.startsWith('ssl_')) return 'certificat de sécurité du site refusé par la TV';
   if (code === 'webpage_invalid_url') return 'adresse de page refusée';
+  if (code === 'webpage_stream') return 'flux TV en direct illisible ou refusé';
   if (code === 'webpage_limit') return 'trop de pages ouvertes en même temps';
   if (code.startsWith('webpage_')) return 'affichage de la page impossible sur cette TV';
   return NET[code] ?? (code.startsWith('net_') ? `erreur réseau (${code.slice(4)})` : 'ouverture de la page impossible');

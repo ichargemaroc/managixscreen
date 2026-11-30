@@ -12,3 +12,4 @@
 - Once a webpage has loaded, later native or frame errors never cut its display slot short; only failures before first display (or native Back) skip it.
 
 - Library MP3s are media type 'audio' (never playlist_items); playlists reference them via playlist_music_tracks, devices get an ordered music_tracks queue and background_music stays the first track for older players.
+- Live TV (.m3u8 HLS) entries stay webpage media but play through LiveStreamVideo (lazy hls.js) in players and previews, never in a WebView, because WebViews cannot decode HLS.

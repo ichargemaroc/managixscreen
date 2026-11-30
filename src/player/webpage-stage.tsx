@@ -4,8 +4,22 @@ import { nativeWebpage } from './webpage-native';
 import { isScreenflowDisplay } from '@/lib/integrations';
 import type { DisplayRotation } from '@/lib/display-rotation';
 import { webpageFailureCode, webpageFailureLabel } from '@/lib/webpage-diagnostics';
+import { isLiveStreamUrl } from '@/lib/live-stream';
+import { LiveStreamVideo } from '@/components/live-stream-video';
 
-export function WebpageStage({ url, name, fullscreen = true, refreshMinutes = 0, active = true, rectangle, rotation = 0, muted=false,onError, onState }: { url: string; name: string; fullscreen?: boolean; refreshMinutes?: number; active?: boolean; rotation?: DisplayRotation; muted?:boolean;rectangle?: {x:number;y:number;width:number;height:number}; onError: (code: string) => void; onState: (state: 'buffering' | 'playing' | 'paused' | 'error') => void }) {
+export function WebpageStage(props: Parameters<typeof PageStage>[0]) {
+  if (isLiveStreamUrl(props.url)) return <LiveStage {...props} />;
+  return <PageStage {...props} />;
+}
+
+/** Live TV (HLS) plays in a video element; a stream counts as shown once playing, so later stalls never cut its slot. */
+function LiveStage({ url, fullscreen = true, active = true, muted = false, onError, onState }: Parameters<typeof PageStage>[0]) {
+  const shown = useRef(false);
+  useEffect(() => { if (!active) onState('paused'); }, [active]);
+  return <div className={fullscreen ? 'tv-webpage' : 'tv-webpage tv-webpage-inset'}>{active && <LiveStreamVideo url={url} muted={muted} onState={(state, code) => { if (state === 'playing') shown.current = true; if (state === 'error') { if (shown.current) return; onState('error'); onError(webpageFailureCode(code ?? 'webpage_stream')); } else onState(state); }} />}</div>;
+}
+
+function PageStage({ url, name, fullscreen = true, refreshMinutes = 0, active = true, rectangle, rotation = 0, muted=false,onError, onState }: { url: string; name: string; fullscreen?: boolean; refreshMinutes?: number; active?: boolean; rotation?: DisplayRotation; muted?:boolean;rectangle?: {x:number;y:number;width:number;height:number}; onError: (code: string) => void; onState: (state: 'buffering' | 'playing' | 'paused' | 'error') => void }) {
   const [web, setWeb] = useState(false); const [revision, setRevision] = useState(0); const [loading, setLoading] = useState(true);
   const [failed, setFailed] = useState<string | null>(null);
   const handlers = useRef({ onError, onState }); handlers.current = { onError, onState };
