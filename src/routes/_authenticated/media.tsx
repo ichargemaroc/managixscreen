@@ -157,9 +157,9 @@ function MediaPage() {
       }
       refresh();
       if (added) toast.success(`${added} média(s) ajouté(s)`);
-    } catch {
+    } catch (error) {
       refresh();
-      toast.error("L'import a échoué, réessayez.");
+      toast.error(error instanceof Error ? error.message : "L'import a échoué, réessayez.");
     } finally {
       setUploading(false);
     }
@@ -167,8 +167,8 @@ function MediaPage() {
 
   return (
     <div className="mx-auto max-w-7xl">
-      <PageHeader title="Médiathèque" description="Photos, vidéos et musiques disponibles pour vos playlists."
-        action={<div className="flex gap-2"><WebpageEditor /><Button onClick={() => input.current?.click()} disabled={uploading}><Upload /> {uploading ? "Import en cours…" : "Importer"}</Button></div>} />
+      <PageHeader title="Médiathèque" description="Photos, vidéos et musiques compressées automatiquement avant leur import."
+        action={<div className="flex gap-2"><WebpageEditor /><Button onClick={() => input.current?.click()} disabled={uploading}><Upload /> {uploading ? "Compression et import…" : "Importer"}</Button></div>} />
       <input ref={replaceInput} type="file" accept={replacing?.type === 'video' ? 'video/*,.mp4' : 'image/*'} hidden onChange={(e) => { void onReplace(e.target.files?.[0]); e.target.value = ''; }} />
       <Dialog open={!!moving} onOpenChange={open => { if (!open && !busy) setMoving(null); }}><DialogContent>
         <DialogHeader><DialogTitle>Déplacer vers un dossier</DialogTitle></DialogHeader>

@@ -21,6 +21,11 @@ describe("Real signage data", () => {
     expect(mediaKind("application/octet-stream", "clip.mp4")).toBe("video");
     expect(mediaMimeType("application/octet-stream", "clip.mp4")).toBe("video/mp4");
   });
+  it("accepts supported video extensions when the picker omits their type", () => {
+    expect(mediaKind("", "clip.mov")).toBe("video");
+    expect(mediaMimeType("", "clip.mov")).toBe("video/quicktime");
+    expect(mediaKind("application/octet-stream", "clip.webm")).toBe("video");
+  });
   it("normalizes MIME case and codec parameters", () => {
     expect(mediaKind('VIDEO/MP4; codecs="avc1.42E01E"', "clip.mp4")).toBe("video");
     expect(mediaMimeType('VIDEO/MP4; codecs="avc1.42E01E"')).toBe("video/mp4");

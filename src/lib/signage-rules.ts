@@ -6,9 +6,15 @@ export function screenStatus(status: string, lastSeen: string | null, now = Date
 
 export function mediaMimeType(mime: string, filename = ""): string {
   const normalized = mime.split(";")[0]?.trim().toLowerCase() ?? "";
-  // Some file pickers omit MP4's MIME type or report a generic binary file.
+  // Some file pickers omit video MIME types or report a generic binary file.
   // Never override an explicit incompatible type based on the filename alone.
-  if ((!normalized || normalized === "application/octet-stream") && /\.mp4$/i.test(filename)) return "video/mp4";
+  if (!normalized || normalized === "application/octet-stream") {
+    if (/\.mp4$/i.test(filename)) return "video/mp4";
+    if (/\.mov$/i.test(filename)) return "video/quicktime";
+    if (/\.webm$/i.test(filename)) return "video/webm";
+    if (/\.m4v$/i.test(filename)) return "video/x-m4v";
+    if (/\.(ogg|ogv)$/i.test(filename)) return "video/ogg";
+  }
   return normalized;
 }
 

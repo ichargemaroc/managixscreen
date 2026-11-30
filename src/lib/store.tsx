@@ -26,6 +26,7 @@ import { itemScheduleSchema, itemSettingsSchema, type ItemSchedule, type ItemSet
 import { playlistItemRun } from './playlist-item-actions';
 import { applyPlaylistRunSettings } from './playlist-block-settings';
 import { overlaySettingsSchema, type OverlaySettings } from './screen-overlay';
+import { compressMediaFile } from './media-compression';
 
 export const publicPricingOptions = queryOptions({ queryKey: ['public-pricing'], queryFn: () => getPublicPricing(), staleTime: 30_000 });
 
@@ -407,29 +408,32 @@ export async function setGroupMember(groupId: string, screenId: string, included
   }
 }
 
-export async function addMedia(file: File, type: "image" | "video", duration: number | null) {
-  if (mediaKind(file.type, file.name) !== type) throw new Error("Format de média non pris en charge");
+export async function addMedia(sourceFile: File, type: "image" | "video", duration: number | null) {
+  if (mediaKind(sourceFile.type, sourceFile.name) !== type) throw new Error("Format de média non pris en charge");
+  const { file, originalName } = await compressMediaFile(sourceFile, type);
   const uidValue = await userId();
   const path = `${uidValue}/${mediaStorageFilename(file.name, crypto.randomUUID())}`;
   const { error: upErr } = await supabase.storage.from("media").upload(path, file, {
     contentType: mediaMimeType(file.type, file.name),
   });
   if (upErr) throw upErr;
-  const { error } = await supabase.from("media").insert({ user_id: uidValue, name: file.name, type, size: file.size, duration, path });
+  const { error } = await supabase.from("media").insert({ user_id: uidValue, name: originalName, type, size: file.size, duration, path });
   if (error) {
     await supabase.storage.from("media").remove([path]);
     throw error;
   }
 }
 
-export async function addAudioMedia(file: File) {
+export async function addAudioMedia(sourceFile: File) {
+  await validateMusicFile(sourceFile);
+  const { file, originalName } = await compressMediaFile(sourceFile, 'audio');
   await validateMusicFile(file);
   const uidValue = await userId();
   const path = `${uidValue}/${mediaStorageFilename(file.name, crypto.randomUUID())}`;
   const { error: upErr } = await supabase.storage.from("media").upload(path, file, { contentType: 'audio/mpeg' });
   if (upErr) throw upErr;
   const duration = await readAudioDuration(file);
-  const { error } = await supabase.from("media").insert({ user_id: uidValue, name: file.name, type: 'audio', size: file.size, duration, path });
+  const { error } = await supabase.from("media").insert({ user_id: uidValue, name: originalName, type: 'audio', size: file.size, duration, path });
   if (error) { await supabase.storage.from("media").remove([path]); throw error; }
 }
 
@@ -527,8 +531,9 @@ export async function moveMediaToFolder(ids: string[], folderId: string | null) 
 }
 
 /** Replaces a stored file under a new generated key, keeping the media id so playlists stay intact. */
-export async function replaceMediaFile(m: Media, file: File, duration: number | null) {
-  if (m.type === 'webpage' || mediaKind(file.type, file.name) !== m.type) throw new Error(m.type === 'video' ? 'Choisissez une vidéo.' : 'Choisissez une image.');
+export async function replaceMediaFile(m: Media, sourceFile: File, duration: number | null) {
+  if ((m.type !== 'image' && m.type !== 'video') || mediaKind(sourceFile.type, sourceFile.name) !== m.type) throw new Error(m.type === 'video' ? 'Choisissez une vidéo.' : 'Choisissez une image.');
+  const { file } = await compressMediaFile(sourceFile, m.type);
   const path = `${await userId()}/${mediaStorageFilename(file.name, crypto.randomUUID())}`;
   const up = await supabase.storage.from('media').upload(path, file, { contentType: mediaMimeType(file.type, file.name) });
   if (up.error) throw up.error;
