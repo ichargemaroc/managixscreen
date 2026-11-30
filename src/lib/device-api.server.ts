@@ -95,7 +95,8 @@ export async function handleDeviceRequest(request: Request, operation: "request"
       }
       const baseMusic = manifest.background_music;
       const settingsForTracks = musicSettings ?? (baseMusic ? { enabled: baseMusic.enabled, volume: baseMusic.volume, pause_on_video: baseMusic.pause_on_video } : defaultMusicSettings);
-      const musicQueue = libraryTracks.length ? [...(musicSettings && baseMusic ? [baseMusic] : []), ...libraryTracks.map(t => ({ ...settingsForTracks, ...t }))] : baseMusic ? [baseMusic] : [];
+      // Only the playlist's music tracks play; legacy uploaded background music is no longer delivered.
+      const musicQueue = libraryTracks.map(t => ({ ...settingsForTracks, ...t }));
       // Unsigned fingerprint: unchanged assignments skip URL signing and player re-downloads.
       const fingerprint = await hashDeviceToken(JSON.stringify({ manifest, layout, entitlement, musicQueue }));
       const known = contentRequest.parse(parsedBody).known;

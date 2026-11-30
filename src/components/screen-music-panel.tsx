@@ -17,7 +17,7 @@ export function ScreenMusicPanel({ screenId }: { screenId: string }) {
 }
 
 export function PlaylistMusicPanel({ playlistId }: { playlistId: string }) {
-  return <><MusicPanel target={{ kind: 'playlist', id: playlistId }} /><LibraryTracks playlistId={playlistId} /></>;
+  return <LibraryTracks playlistId={playlistId} />;
 }
 
 function LibraryTracks({ playlistId }: { playlistId: string }) {
@@ -36,7 +36,7 @@ function LibraryTracks({ playlistId }: { playlistId: string }) {
   const available = audio.filter(a => !ids.includes(a.id));
   return <section className="mt-8 space-y-4 border-t pt-6" aria-label="Playlist musicale">
     <h2 className="flex items-center gap-2 font-display text-lg font-semibold"><Music2 className="size-5 text-primary" /> Playlist musicale</h2>
-    <p className="text-sm text-muted-foreground">Morceaux de la médiathèque joués à la suite, en boucle, après la musique importée ci-dessus. Volume et coupure pendant les vidéos suivent les réglages ci-dessus.</p>
+    <p className="text-sm text-muted-foreground">Morceaux de la médiathèque joués à la suite et en boucle sur toutes les TV qui affichent cette playlist.</p>
     {query.isError ? <p role="alert" className="text-sm text-destructive">Musiques indisponibles.</p> : tracks.length === 0 ? <p className="text-sm text-muted-foreground">Aucun morceau sélectionné.</p> :
       <ol className="divide-y border-y">{tracks.map((t, i) => <li key={t.mediaId} className="grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-3 py-2">
         <span className="w-6 text-right text-sm tabular-nums text-muted-foreground">{i + 1}</span>

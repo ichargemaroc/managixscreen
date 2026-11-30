@@ -39,7 +39,7 @@ describe("Device API isolation", () => {
     vi.unstubAllEnvs();
   });
   beforeEach(() => { vi.resetAllMocks(); mocks.layout.mockResolvedValue({data:null});mocks.entitlement.mockResolvedValue({ data: { version: 1, active: true, revision: 1 } }); });
-  it('signs only the paired screen music and fingerprints music settings before signing', async () => {
+  it('no longer delivers uploaded background music without a music playlist', async () => {
     vi.stubEnv('VITE_SUPABASE_URL', 'https://storage.example.test');
     mocks.from.mockReturnValue(row({ device_id: deviceId }));
     let volume = 35;
@@ -52,15 +52,8 @@ describe("Device API isolation", () => {
     const sign = vi.fn().mockResolvedValue({ data: { signedUrl: 'https://internal.test/music.mp3' } });
     mocks.storage.from.mockReturnValue({ createSignedUrl: sign });
     const first = await (await handleDeviceRequest(request('a'.repeat(64)), 'content')).json();
-    expect(first.background_music.volume).toBe(35);
-    expect(first.background_music.path).toBeUndefined();
-    expect(first.background_music.download_url).toBe('https://storage.example.test/music.mp3');
-    const same = await (await handleDeviceRequest(request('a'.repeat(64), { known: first.fingerprint }), 'content')).json();
-    expect(same.unchanged).toBe(true); expect(sign).toHaveBeenCalledTimes(1);
-    volume = 70;
-    const changed = await (await handleDeviceRequest(request('a'.repeat(64), { known: first.fingerprint }), 'content')).json();
-    expect(changed.background_music.volume).toBe(70); expect(changed.fingerprint).not.toBe(first.fingerprint);
-    expect(sign).toHaveBeenCalledWith('owner/track.mp3', 3600);
+    expect(first.background_music).toBeNull();
+    expect(sign).not.toHaveBeenCalled();
     vi.unstubAllEnvs();
   });
   it("rejects an anonymous device before reading any data", async () => {

@@ -15,7 +15,7 @@ const FEATURES = [
   { icon: Image, title: 'Médiathèque', detail: 'Images, vidéos MP4, pages Web et vidéos YouTube en plein écran.' },
   { icon: ListVideo, title: 'Playlists', detail: 'Ordre, durées, 11 transitions entre diapositives, affectation à plusieurs TV ou groupes.' },
   { icon: CalendarClock, title: 'Programmation horaire', detail: 'Une playlist par défaut et des créneaux programmés qui prennent le relais.' },
-  { icon: Music, title: 'Musique de fond', detail: 'Une musique par playlist, activable ou non sur chaque écran.' },
+  { icon: Music, title: 'Playlist musicale', detail: 'Vos morceaux MP3 enchaînés par playlist, son activable sur chaque écran.' },
   { icon: Megaphone, title: 'Bandeau défilant', detail: 'Texte, couleurs et vitesse réglables, mise à jour possible par API.' },
   { icon: Columns2, title: 'Multi-zones', detail: 'Écran scindé en plusieurs zones avec un contenu dans chacune.' },
   { icon: Grid2X2, title: 'Murs d’images', detail: 'Une même image répartie sur plusieurs TV, avec test de position.' },
