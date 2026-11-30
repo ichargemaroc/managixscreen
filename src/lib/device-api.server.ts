@@ -79,7 +79,10 @@ export async function handleDeviceRequest(request: Request, operation: "request"
       // Media ID, not control revision, keys the offline cache so pause/resume never redownloads.
       const manifest = { ...base, wall, playlist: wall ? wallMedia ? { id: wall.id, name: wall.name, updated_at: wallMedia.type === 'webpage' ? `${wallMedia.id}:${wallMedia.webpage_url ?? ''}:${wallMedia.refresh_minutes}:${wallMedia.webpage_fullscreen}` : wallMedia.id, items: [{ id: wallMedia.id, position: 0, display_duration: wallMedia.duration ?? 10, media: wallMedia }] } : null : layout ? null : base.playlist };
       // Library tracks form the playlist's music sequence; ownership is re-checked against the screen's playlist owner.
-      const musicPlaylistId = !wall && !layout ? base.playlist?.id : undefined;
+      // The screen's sound toggle silences the playlist music on that screen only.
+      const sound = await supabaseAdmin.from('screens').select('sound_enabled').eq('id', base.screen_id).maybeSingle();
+      if (sound.error) throw new Error('Music unavailable');
+      const musicPlaylistId = !wall && !layout && sound.data?.sound_enabled !== false ? base.playlist?.id : undefined;
       let libraryTracks: { id: string; name: string; size: number; path: string }[] = [];
       let musicSettings: { enabled: boolean; volume: number; pause_on_video: boolean } | null = null;
       if (musicPlaylistId) {
