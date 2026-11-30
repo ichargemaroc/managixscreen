@@ -452,6 +452,22 @@ export const playlistMusicTracksOptions = (playlistId: string) => queryOptions({
 });
 
 /** Replaces the ordered library tracks of a playlist's music. */
+export const playlistMusicSettingsOptions = (playlistId: string) => queryOptions({
+  queryKey: ['playlist-music-settings', playlistId],
+  queryFn: async (): Promise<MusicSettings> => {
+    const { data, error } = await supabase.from('playlists').select('music_enabled,music_volume,music_pause_on_video').eq('id', playlistId).single();
+    if (error) throw new Error('Réglages indisponibles.');
+    return { enabled: data.music_enabled, volume: data.music_volume, pause_on_video: data.music_pause_on_video };
+  },
+});
+
+export async function savePlaylistMusicSettings(playlistId: string, settings: MusicSettings) {
+  const c = musicSettingsSchema.parse(settings);
+  const { error } = await supabase.from('playlists').update({ music_enabled: c.enabled, music_volume: c.volume, music_pause_on_video: c.pause_on_video }).eq('id', playlistId);
+  if (error) throw new Error('Les réglages n’ont pas pu être enregistrés.');
+  await refreshPlaylistScreens(playlistId);
+}
+
 export async function savePlaylistMusicTracks(playlistId: string, mediaIds: string[]) {
   const owner = await userId();
   const removed = await supabase.from('playlist_music_tracks').delete().eq('playlist_id', playlistId).not('media_id', 'in', `(${mediaIds.length ? mediaIds.join(',') : '00000000-0000-0000-0000-000000000000'})`);

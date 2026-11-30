@@ -7,7 +7,7 @@ import { Button } from '@/components/ui/button';
 import { Label } from '@/components/ui/label';
 import { Slider } from '@/components/ui/slider';
 import { Switch } from '@/components/ui/switch';
-import { screenMusicOptions, saveScreenMusic, removeScreenMusic, playlistMusicOptions, savePlaylistMusic, removePlaylistMusic, formatBytes, formatDuration, useStore, playlistMusicTracksOptions, savePlaylistMusicTracks } from '@/lib/store';
+import { screenMusicOptions, saveScreenMusic, removeScreenMusic, playlistMusicOptions, savePlaylistMusic, removePlaylistMusic, formatBytes, formatDuration, useStore, playlistMusicTracksOptions, savePlaylistMusicTracks, playlistMusicSettingsOptions, savePlaylistMusicSettings } from '@/lib/store';
 import { defaultMusicSettings, validateMusicFile, type MusicSettings } from '@/lib/background-music';
 
 type Target = { kind: 'screen' | 'playlist'; id: string };
@@ -17,7 +17,32 @@ export function ScreenMusicPanel({ screenId }: { screenId: string }) {
 }
 
 export function PlaylistMusicPanel({ playlistId }: { playlistId: string }) {
-  return <LibraryTracks playlistId={playlistId} />;
+  return <><LibraryTracks playlistId={playlistId} /><MusicSettingsPanel playlistId={playlistId} /></>;
+}
+
+function MusicSettingsPanel({ playlistId }: { playlistId: string }) {
+  const query = useQuery(playlistMusicSettingsOptions(playlistId));
+  if (query.isPending) return null;
+  if (query.isError) return <p role="alert" className="mt-4 text-sm text-destructive">Réglages de la musique indisponibles.</p>;
+  return <MusicSettingsForm key={JSON.stringify(query.data)} playlistId={playlistId} initial={query.data} />;
+}
+
+function MusicSettingsForm({ playlistId, initial }: { playlistId: string; initial: MusicSettings }) {
+  const client = useQueryClient();
+  const [settings, setSettings] = useState<MusicSettings>(initial);
+  const [busy, setBusy] = useState(false);
+  const save = async (next: MusicSettings) => {
+    setSettings(next); setBusy(true);
+    try { await savePlaylistMusicSettings(playlistId, next); await client.invalidateQueries({ queryKey: ['playlist-music-settings', playlistId] }); toast.success('Réglages de la musique enregistrés'); }
+    catch (e) { setSettings(initial); toast.error(e instanceof Error ? e.message : 'Échec de l’enregistrement.'); }
+    finally { setBusy(false); }
+  };
+  return <div className="mt-4 space-y-4 border-t pt-4" aria-label="Réglages de la playlist musicale">
+    <div className="flex items-center justify-between gap-4"><Label htmlFor={`pl-music-on-${playlistId}`}>Activer la musique</Label><Switch id={`pl-music-on-${playlistId}`} checked={settings.enabled} disabled={busy} onCheckedChange={enabled => void save({ ...settings, enabled })} /></div>
+    <div className="space-y-3"><div className="flex justify-between"><Label>Volume</Label><span className="text-sm tabular-nums">{settings.volume} %</span></div>
+      <Slider aria-label="Volume de la musique" value={[settings.volume]} min={0} max={100} step={1} disabled={busy || !settings.enabled} onValueChange={v => { const volume = v[0]; if (volume !== undefined) setSettings(s => ({ ...s, volume })); }} onValueCommit={v => { const volume = v[0]; if (volume !== undefined) void save({ ...settings, volume }); }} /></div>
+    <div className="flex items-center justify-between gap-4"><Label htmlFor={`pl-music-video-${playlistId}`}>Couper pendant les vidéos</Label><Switch id={`pl-music-video-${playlistId}`} checked={settings.pause_on_video} disabled={busy || !settings.enabled} onCheckedChange={pause_on_video => void save({ ...settings, pause_on_video })} /></div>
+  </div>;
 }
 
 function LibraryTracks({ playlistId }: { playlistId: string }) {

@@ -826,6 +826,9 @@ export type Database = {
           created_at: string
           description: string
           id: string
+          music_enabled: boolean
+          music_pause_on_video: boolean
+          music_volume: number
           name: string
           screen_id: string | null
           slide_transition: string
@@ -837,6 +840,9 @@ export type Database = {
           created_at?: string
           description?: string
           id?: string
+          music_enabled?: boolean
+          music_pause_on_video?: boolean
+          music_volume?: number
           name: string
           screen_id?: string | null
           slide_transition?: string
@@ -848,6 +854,9 @@ export type Database = {
           created_at?: string
           description?: string
           id?: string
+          music_enabled?: boolean
+          music_pause_on_video?: boolean
+          music_volume?: number
           name?: string
           screen_id?: string | null
           slide_transition?: string

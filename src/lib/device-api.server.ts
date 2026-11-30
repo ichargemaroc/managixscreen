@@ -87,7 +87,7 @@ export async function handleDeviceRequest(request: Request, operation: "request"
         if (owner.error) throw new Error('Music unavailable');
         const [rows, settings] = await Promise.all([
           supabaseAdmin.from('playlist_music_tracks').select('position,media!inner(id,name,size,path,type,user_id)').eq('playlist_id', musicPlaylistId).eq('media.user_id', owner.data.user_id).eq('media.type', 'audio').order('position'),
-          supabaseAdmin.from('playlist_music').select('enabled,volume,pause_on_video').eq('playlist_id', musicPlaylistId).maybeSingle(),
+          supabaseAdmin.from('playlists').select('enabled:music_enabled,volume:music_volume,pause_on_video:music_pause_on_video').eq('id', musicPlaylistId).maybeSingle(),
         ]);
         if (rows.error || settings.error) throw new Error('Music unavailable');
         libraryTracks = rows.data.flatMap(row => row.media && row.media.size > 0 && row.media.size <= MUSIC_MAX_BYTES ? [{ id: row.media.id, name: row.media.name, size: row.media.size, path: row.media.path }] : []);
@@ -96,7 +96,7 @@ export async function handleDeviceRequest(request: Request, operation: "request"
       const baseMusic = manifest.background_music;
       const settingsForTracks = musicSettings ?? (baseMusic ? { enabled: baseMusic.enabled, volume: baseMusic.volume, pause_on_video: baseMusic.pause_on_video } : defaultMusicSettings);
       // Only the playlist's music tracks play; legacy uploaded background music is no longer delivered.
-      const musicQueue = libraryTracks.map(t => ({ ...settingsForTracks, ...t }));
+      const musicQueue = settingsForTracks.enabled ? libraryTracks.map(t => ({ ...settingsForTracks, ...t })) : [];
       // Unsigned fingerprint: unchanged assignments skip URL signing and player re-downloads.
       const fingerprint = await hashDeviceToken(JSON.stringify({ manifest, layout, entitlement, musicQueue }));
       const known = contentRequest.parse(parsedBody).known;
