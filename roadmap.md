@@ -332,3 +332,7 @@
 ## Tableau de bord visuel
 - [x] Présenter les TV sous forme de cartes avec aperçu du dernier contenu signalé, états simples et informations repliables, sans changer la diffusion.
 - [x] Vérifier le tableau de bord connecté sur ordinateur et téléphone : détails, ouverture d’aperçu et accès à la fiche TV ; aucun débordement ni erreur. Tests existants vérifiés.
+
+## Accueil sur fond clair
+- [x] Remplacer le fond noir de la bannière d'accueil par un gris très clair, texte sombre, boutons bleus et logo multicolore inchangés ; le mode nuit passe en gris foncé.
+- [x] Découper l'image de la TV sur fond transparent et vérifier l'affichage sur ordinateur et téléphone, en mode clair et en mode nuit.

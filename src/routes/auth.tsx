@@ -3,7 +3,7 @@ import { useQueryClient } from '@tanstack/react-query';
 import { useState, type FormEvent } from "react";
 import { toast } from "sonner";
 import logoAsset from "@/assets/screenflow-logo.webp.asset.json";
-import heroAsset from '@/assets/screenflow-tv-hero.webp.asset.json';
+import heroAsset from '@/assets/screenflow-tv-hero-clear.webp.asset.json';
 import markAsset from '@/assets/screenflow-mark.webp.asset.json';
 import { ArrowRight, Image, Globe, ListVideo, Monitor, Grid2X2, Columns2, CalendarClock, Music, Megaphone, Activity, Users, WifiOff, Plug, Smartphone } from "lucide-react";
 import { useQuery } from "@tanstack/react-query";

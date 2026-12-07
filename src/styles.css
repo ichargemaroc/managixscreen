@@ -241,7 +241,11 @@
 
 .welcome-intro { min-height: min(720px, calc(100svh - 150px)); display: flex; align-items: center; padding-block: 80px; }
 .dark .welcome-logo { background: var(--qr-background); border-radius: 4px; padding: 4px; }
-:root { --welcome-background: oklch(0 0 0); --welcome-foreground: oklch(0.98 0 0); }
+/* Welcome hero: a light neutral stage so the multicolour mark and the TV stay the focus. */
+:root { --welcome-background: oklch(0.975 0.006 260); --welcome-foreground: oklch(0.27 0.005 260); }
+.dark { --welcome-background: oklch(0.23 0.005 260); --welcome-foreground: oklch(0.98 0 0); }
+.google-tv-welcome .welcome-hero-description,
+.google-tv-welcome .welcome-hero-note { color: var(--muted-foreground); }
 .welcome-header { min-height: 80px; display: flex; align-items: center; justify-content: space-between; gap: 20px; padding: 16px 40px; background: var(--background); }
 .welcome-nav { display: flex; gap: 6px; }
 .google-tv-welcome { position: relative; height: min(820px, calc(100svh - 150px)); min-height: 610px; overflow: hidden; background: var(--welcome-background); color: var(--welcome-foreground); }
