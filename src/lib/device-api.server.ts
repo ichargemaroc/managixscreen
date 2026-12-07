@@ -59,14 +59,16 @@ export async function handleDeviceRequest(request: Request, operation: "request"
     const hash = await hashDeviceToken(token);
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     // Both identifiers must match before any session data is read or any screen is updated.
-    const { data: credential } = await supabaseAdmin.from("device_credentials").select("device_id").eq("device_id", input.device_id).eq("token_hash", hash).is("revoked_at", null).maybeSingle();
+    const { data: credential, error: credentialError } = await supabaseAdmin.from("device_credentials").select("device_id").eq("device_id", input.device_id).eq("token_hash", hash).is("revoked_at", null).maybeSingle();
+    // A backend outage must never look like a revocation: TVs erase their pairing only on 401.
+    if (credentialError) return reply({ error: "Service momentanément indisponible" }, 503);
     if (!credential) return reply({ error: "Appareil non autorisé" }, 401);
     const { data: allowed, error: limitError } = await supabaseAdmin.rpc("consume_device_limit", { p_key: `device:${input.device_id}`, p_max: 30, p_seconds: 60 });
     if (limitError || !allowed) return reply({ error: "Trop de demandes. Réessayez dans une minute." }, 429);
     if (operation === "heartbeat") {
       const { device_id, ...report } = deviceReport.parse(parsedBody);
       const { data, error } = await supabaseAdmin.rpc("device_report", { p_device: device_id, p_hash: hash, p_report: report });
-      if (error) return reply({ error: "Appareil non autorisé" }, 401);
+      if (error) return reply({ error: "Service momentanément indisponible" }, 503);
       return reply({ last_seen: data, status: "online" });
     }
     if (operation === "content") {
@@ -96,7 +98,7 @@ export async function handleDeviceRequest(request: Request, operation: "request"
       const known = contentRequest.parse(parsedBody).known;
       if (known === fingerprint) {
         const { data: synced, error: syncError } = await supabaseAdmin.rpc("device_record_sync", { p_device: input.device_id, p_hash: hash });
-        if (syncError) return reply({ error: "Appareil non autorisé" }, 401);
+        if (syncError) return reply({ error: "Service momentanément indisponible" }, 503);
         return reply({ unchanged: true, fingerprint, entitlement, server_time: new Date().toISOString(), last_sync_at: synced });
       }
       const signItem = async ({ media, ...item }: NonNullable<typeof base.playlist>['items'][number]) => {
@@ -123,22 +125,23 @@ export async function handleDeviceRequest(request: Request, operation: "request"
       const [items, musicTracks, overlay] = await Promise.all([Promise.all((manifest.playlist?.items ?? []).map(signItem)), Promise.all(musicQueue.map(signTrack)), manifest.image_overlay ? signItem({ id: manifest.image_overlay.media.id, position: 0, display_duration: 1, media: manifest.image_overlay.media }) : null]);
       const signedLayout = layout ? { ...layout,zones:await Promise.all(layout.zones.map(async zone => ({ ...zone,playlist:zone.playlist ? { ...zone.playlist,items:await Promise.all(zone.playlist.items.map(signItem)) } : null }))) } : null;
       const { data: synced, error: syncError } = await supabaseAdmin.rpc("device_record_sync", { p_device: input.device_id, p_hash: hash });
-      if (syncError) return reply({ error: "Appareil non autorisé" }, 401);
+      if (syncError) return reply({ error: "Service momentanément indisponible" }, 503);
       return reply({ ...manifest, image_overlay: overlay && manifest.image_overlay ? { settings: manifest.image_overlay.settings, media: overlay.media } : null, background_music: musicTracks[0] ?? null, music_tracks: musicTracks.length > 1 ? musicTracks : undefined, layout:signedLayout, entitlement, playlist: manifest.playlist ? { ...manifest.playlist, items } : null, server_time: new Date().toISOString(), last_sync_at: synced, fingerprint, download_urls_expire_in: 3600 });
     }
     if (operation === "commands") {
       const { data, error } = await supabaseAdmin.rpc("device_poll_commands", { p_device: input.device_id, p_hash: hash });
-      if (error) return reply({ error: "Appareil non autorisé" }, 401);
+      if (error) return reply({ error: "Service momentanément indisponible" }, 503);
       return reply({ commands: data, server_time: new Date().toISOString() });
     }
     if (operation === "ack") {
       const ack = commandAck.parse(parsedBody);
       const { data, error } = await supabaseAdmin.rpc("device_ack_command", { p_device: input.device_id, p_hash: hash, p_command: ack.command_id, p_status: ack.status, ...(ack.error ? { p_error: ack.error } : {}) });
-      if (error) return reply({ error: "Appareil non autorisé" }, 401);
+      if (error) return reply({ error: "Service momentanément indisponible" }, 503);
       if (!data) return reply({ error: "Commande indisponible ou état incompatible" }, 409);
       return reply({ acknowledged: true });
     }
-    const { data: session } = await supabaseAdmin.from("pairing_sessions").select("status, expires_at, screen_id").eq("device_id", input.device_id).maybeSingle();
+    const { data: session, error: sessionError } = await supabaseAdmin.from("pairing_sessions").select("status, expires_at, screen_id").eq("device_id", input.device_id).maybeSingle();
+    if (sessionError) return reply({ error: "Service momentanément indisponible" }, 503);
     if (!session) return reply({ error: "Appareil non autorisé" }, 401);
     const status = effectivePairingStatus(session.status, session.expires_at);
     return reply({ status, expires_at: session.expires_at, paired: status === "paired" && session.screen_id !== null });

@@ -73,3 +73,4 @@ use the editor.
 - Use one published-plan catalog, ignoring legacy metadata; preserve existing subscription prices and rights. Founder slots are reserved transactionally on eligible signup, and service-only quotes apply monthly discounts without charging; the discount period starts at paid monthly activation.
 - Public pricing reads use an anon-scoped server function and store query options; the landing and tariff page share PricingSection to keep amounts and terms consistent.
 - Player/library web iframes keep origin only when cross-origin (opaque origins blank CORS module scripts).
+- Device API returns 401 only for a definitively missing/revoked credential or DEVICE_CONTENT_UNAUTHORIZED; backend/query errors return 503 because players erase pairing on 401.
