@@ -22,7 +22,7 @@ function MentionsLegalesPage() {
           <strong className="font-medium">{LEGAL_IDENTITY.name}</strong><br />
           {LEGAL_IDENTITY.form}<br />
           {LEGAL_IDENTITY.address}<br />
-          RC : {LEGAL_IDENTITY.rc} · IF : {LEGAL_IDENTITY.if} · ICE : {LEGAL_IDENTITY.ice}<br />
+          RC : {LEGAL_IDENTITY.rc} · IF : {LEGAL_IDENTITY.if} · ICE : {LEGAL_IDENTITY.ice} · Taxe professionnelle : {LEGAL_IDENTITY.taxProfessional}<br />
           Téléphone : {LEGAL_IDENTITY.phone} · E-mail : <a className="underline underline-offset-4" href={`mailto:${LEGAL_IDENTITY.email}`}>{LEGAL_IDENTITY.email}</a>
         </p>
         <p>Entreprise enregistrée au Maroc, commercialisant son service auprès de clients du monde entier.</p>
