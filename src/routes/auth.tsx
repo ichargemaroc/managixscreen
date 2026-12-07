@@ -9,6 +9,7 @@ import { ArrowRight, Image, Globe, ListVideo, Monitor, Grid2X2, Columns2, Calend
 import { useQuery } from "@tanstack/react-query";
 import { publicPricingOptions } from '@/lib/store';
 import { PricingSection } from '@/components/pricing-section';
+import { WhatsAppButton } from '@/components/whatsapp-button';
 
 const FEATURES = [
   { icon: Smartphone, title: 'Jumelage simple', detail: 'Code à 6 chiffres ou QR code, groupes d’écrans, rotation d’affichage.' },
@@ -142,6 +143,7 @@ function AuthPage() {
           <Button variant="ghost" asChild><a href="#usages">Vos usages</a></Button>
           <Button variant="ghost" asChild><a href="#fonctionnalites">Fonctionnalités</a></Button>
           <Button variant="ghost" asChild><Link to="/tarifs">Tarifs</Link></Button>
+          <Button variant="ghost" asChild><Link to="/installation">Installation</Link></Button>
           <Button variant="ghost" asChild><a href="#questions">Questions fréquentes</a></Button>
         </nav>
         <div className="flex items-center gap-1 sm:gap-2">
@@ -261,6 +263,7 @@ function AuthPage() {
       </div>
       </DialogContent>
       </Dialog>
+      <WhatsAppButton />
     </div>
   );
 }
