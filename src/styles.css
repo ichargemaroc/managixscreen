@@ -354,3 +354,9 @@
 .tv-fixed-image canvas { display: block; width: 100%; height: 100%; object-fit: contain; }
 .screen-overlay-preview { position: relative; aspect-ratio: 16 / 9; width: 100%; overflow: hidden; border: 6px solid var(--muted-foreground); border-radius: 6px; background: var(--player-background); }
 .screen-overlay-preview[data-orientation="portrait"] { aspect-ratio: 9 / 16; width: min(100%, 260px); margin-inline: auto; }
+
+/* Screen cards: TV mockup */
+:root { --tv-bezel: oklch(0.22 0.01 260); --tv-panel: oklch(0.16 0.01 260); --tv-panel-foreground: oklch(0.92 0 0); }
+@utility tv-bezel { background: var(--tv-bezel); }
+@utility tv-panel { background: radial-gradient(120% 90% at 30% 20%, oklch(0.3 0.04 260), var(--tv-panel)); color: var(--tv-panel-foreground); }
+@utility tv-live-glow { box-shadow: 0 0 0 3px color-mix(in oklab, var(--success) 25%, transparent), 0 0 12px var(--success); }

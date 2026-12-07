@@ -11,7 +11,6 @@ import { Card } from "@/components/ui/card";
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
 import { InputOTP, InputOTPGroup, InputOTPSlot } from "@/components/ui/input-otp";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { useStore, useBillingStore, isValidPairingCode, addScreen, deleteScreen, type Screen } from "@/lib/store";
 import { availablePlaces } from '@/lib/billing';
 import { PairingScanner } from "@/components/pairing-scanner";
@@ -66,7 +65,7 @@ export function Screens() {
 
   return (
     <div className="mx-auto max-w-7xl">
-      <PageHeader title="Écrans" description="Vos téléviseurs Android et leur connexion à ScreenFlow."
+      <PageHeader title="Écrans" description="Vos téléviseurs et ce qu’ils diffusent en ce moment."
         action={<Button onClick={() => setAdding(true)}><Plus /> Ajouter une TV</Button>} />
       {billing?.subscription.enforce_capacity && <div className="mb-6 flex flex-wrap items-center justify-between gap-3 border-b pb-4 text-sm"><p>{billing.used} / {billing.subscription.capacity} écrans utilisés · {availablePlaces(billing.subscription.capacity, billing.used)} places disponibles</p><Button variant="outline" asChild><Link to="/subscription">Gérer l’abonnement</Link></Button></div>}
       {screens.length === 0 ? (
@@ -84,38 +83,43 @@ export function Screens() {
               </SelectContent>
             </Select>
           </div>
-          <Card className="overflow-x-auto p-0">
-            <Table>
-              <TableHeader><TableRow>
-                <TableHead>Nom</TableHead><TableHead>Statut</TableHead><TableHead>Groupe / lieu</TableHead>
-                <TableHead>Dernière connexion</TableHead><TableHead>Contenu diffusé</TableHead><TableHead />
-              </TableRow></TableHeader>
-              <TableBody>
-                {list.map((s) => {
-                  const g = groups.find((x) => x.id === s.groupId);
-                  const openDetail = (event: MouseEvent<HTMLElement>) => {
-                    const target = event.target as HTMLElement;
-                    if (target.closest("a, button, input, select, [role='menuitem']")) return;
-                    navigate({ to: "/screens/$screenId", params: { screenId: s.id } });
-                  };
-                  return (
-                    <TableRow key={s.id} className="cursor-pointer" onClick={openDetail}>
-                      <TableCell className="font-medium"><Link to="/screens/$screenId" params={{ screenId: s.id }} className="hover:underline">{s.name}</Link><div className="text-xs text-muted-foreground">{s.revoked ? "Accès révoqué" : s.enabled === false ? 'Désactivé' : s.deviceId ? "Jumelé" : "Non jumelé"}</div></TableCell>
-                      <TableCell><StatusBadge status={s.status} /></TableCell>
-                      <TableCell>{[g?.name, s.location || g?.location].filter(Boolean).join(" · ") || "—"}</TableCell>
-                      <TableCell className="text-muted-foreground">{s.lastSeen ? new Date(s.lastSeen).toLocaleString("fr-FR") : "Jamais"}</TableCell>
-                      <TableCell>{playlists.find((p) => p.id === s.playlistId)?.name ?? "—"}</TableCell>
-                      <TableCell className="text-right">
-                        <Button variant="ghost" size="sm" className="text-destructive hover:bg-destructive/10 hover:text-destructive" onClick={() => setConfirmDelete(s)}>
-                          <Trash2 /> Supprimer
-                        </Button>
-                      </TableCell>
-                    </TableRow>
-                  );
-                })}
-              </TableBody>
-            </Table>
-          </Card>
+          <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+            {list.map((s) => {
+              const g = groups.find((x) => x.id === s.groupId);
+              const playlist = playlists.find((p) => p.id === s.playlistId)?.name;
+              const where = [g?.name, s.location || g?.location].filter(Boolean).join(" · ");
+              const state = s.revoked ? "Accès retiré" : s.enabled === false ? "Désactivée" : !s.deviceId ? "En attente de connexion" : s.status === "online" ? "Diffuse en ce moment" : s.status === "pending" ? "Connexion en cours" : "Éteinte ou sans internet";
+              const openDetail = (event: MouseEvent<HTMLElement>) => {
+                if ((event.target as HTMLElement).closest("a, button")) return;
+                navigate({ to: "/screens/$screenId", params: { screenId: s.id } });
+              };
+              return (
+                <Card key={s.id} onClick={openDetail} className="group cursor-pointer gap-0 overflow-hidden p-4 transition-shadow hover:shadow-md">
+                  <div className="mx-auto w-full">
+                    <div className="tv-bezel rounded-lg p-1.5">
+                      <div className="tv-panel relative flex aspect-video items-center justify-center overflow-hidden rounded-sm px-3 text-center">
+                        {s.status === "online" && s.enabled !== false && !s.revoked && <span className="absolute left-2 top-2 inline-flex items-center gap-1.5 rounded-full bg-background/15 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide"><span className="tv-live-glow size-1.5 rounded-full bg-success" />En direct</span>}
+                        <span className={`line-clamp-2 text-sm font-medium ${s.status === "online" ? "" : "opacity-50"}`}>{playlist ?? "Aucun contenu choisi"}</span>
+                      </div>
+                    </div>
+                    <div className="tv-bezel mx-auto h-2 w-10" />
+                    <div className="tv-bezel mx-auto h-1 w-20 rounded-full" />
+                  </div>
+                  <div className="mt-4 grid grid-cols-[minmax(0,1fr)_auto] items-start gap-2">
+                    <div className="min-w-0">
+                      <Link to="/screens/$screenId" params={{ screenId: s.id }} className="block truncate font-medium hover:underline">{s.name}</Link>
+                      <p className="truncate text-xs text-muted-foreground">{where || "Aucun lieu"}</p>
+                    </div>
+                    <StatusBadge status={s.status} />
+                  </div>
+                  <p className="mt-2 text-xs text-muted-foreground">{state}{s.lastSeen && s.status !== "online" ? ` · vue le ${new Date(s.lastSeen).toLocaleString("fr-FR", { dateStyle: "short", timeStyle: "short" })}` : ""}</p>
+                  <div className="mt-3 flex justify-end border-t pt-2">
+                    <Button variant="ghost" size="sm" className="text-destructive hover:bg-destructive/10 hover:text-destructive" onClick={() => setConfirmDelete(s)}><Trash2 /> Supprimer</Button>
+                  </div>
+                </Card>
+              );
+            })}
+          </div>
         </>
       )}
       <AddDialog open={adding} onOpenChange={closeAdd} onAdd={async (name, code, groupId, location) => {
