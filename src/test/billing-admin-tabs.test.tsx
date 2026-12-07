@@ -41,19 +41,46 @@ const DATA = {
   ],
 };
 
+const REQUESTS = {
+  requests: [
+    {
+      id: "r1",
+      user_id: "u2",
+      plan_id: "p2",
+      status: "pending",
+      note: "Nous voulons 5 écrans.",
+      created_at: "2026-12-07T10:00:00.000Z",
+      handled_at: null,
+      plan_name: "Pro",
+      plan_capacity: 5,
+      plan_amount: 34900,
+      email: "sara@exemple.ma",
+      full_name: "Sara Alaoui",
+      org_name: "Café Atlas",
+    },
+  ],
+  total: 1,
+  pending: 1,
+};
+
 vi.mock("@tanstack/react-router", () => ({
   createFileRoute: () => (options: Record<string, unknown>) => ({ ...options }),
 }));
 
 vi.mock("@tanstack/react-query", () => ({
   useSuspenseQuery: () => ({ data: DATA }),
-  useQuery: () => ({ data: null, error: null, isPending: true }),
+  useQuery: (options: { queryKey?: unknown[] } | undefined) =>
+    options?.queryKey?.[0] === "plan-requests"
+      ? { data: REQUESTS, error: null, isPending: false }
+      : { data: null, error: null, isPending: true },
   useQueryClient: () => ({ invalidateQueries: vi.fn() }),
 }));
 
 vi.mock("@/lib/store", () => ({
   billingAdminOptions: () => ({ queryKey: ["billing-admin"], queryFn: async () => DATA }),
   billingClientOptions: () => ({ queryKey: ["billing-client"], queryFn: async () => null }),
+  planRequestsOptions: () => ({ queryKey: ["plan-requests"], queryFn: async () => REQUESTS }),
+  setPlanRequestState: vi.fn(),
   savePlan: vi.fn(),
   deletePlan: vi.fn(),
   saveBillingConfig: vi.fn(),
@@ -108,6 +135,7 @@ it("splits administration into one tab per sub-category", () => {
     "Forfaits et tarifs",
     "Paramètres de facturation",
     "Essai gratuit",
+    "Demandes de forfait",
   ]);
 });
 
@@ -150,4 +178,26 @@ it("opens the free-trial settings from its own tab", () => {
   expect((screen.getByLabelText("Durée (jours)") as HTMLInputElement).value).toBe("14");
   expect((screen.getByLabelText("Écrans maximum") as HTMLInputElement).value).toBe("2");
   expect(screen.queryByLabelText("Rechercher dans cette page")).toBeNull();
+});
+
+it("lists a pending plan request with the actions that move it forward", () => {
+  render(<AdminPage />);
+
+  openTab("Demandes de forfait");
+
+  expect(screen.getByText("Sara Alaoui")).toBeTruthy();
+  expect(screen.getByText("Pro")).toBeTruthy();
+  expect(screen.getByText("En attente")).toBeTruthy();
+  expect(screen.getByRole("button", { name: "Marquer contacté" })).toBeTruthy();
+  expect(screen.getByRole("button", { name: "Activer le forfait" })).toBeTruthy();
+});
+
+it("asks before attributing a plan to a requesting client", () => {
+  render(<AdminPage />);
+
+  openTab("Demandes de forfait");
+  fireEvent.click(screen.getByRole("button", { name: "Activer le forfait" }));
+
+  expect(screen.getByText(/Attribuer Pro \(5 écrans\) à ce compte \?/)).toBeTruthy();
+  expect(screen.getByRole("button", { name: "Confirmer" })).toBeTruthy();
 });

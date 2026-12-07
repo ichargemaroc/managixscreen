@@ -1,10 +1,10 @@
 import { createFileRoute } from '@tanstack/react-router';
 import { useQuery, useQueryClient, useSuspenseQuery } from '@tanstack/react-query';
 import { useState } from 'react';
-import { ArrowLeft, ArrowRight, Users, Monitor, CreditCard, AlertCircle, Plus, Pencil, Shield, Save, Search, TrendingUp, Clock, Gift, Trash2, Settings2 } from 'lucide-react';
+import { ArrowLeft, ArrowRight, Users, Monitor, CreditCard, AlertCircle, Plus, Pencil, Shield, Save, Search, TrendingUp, Clock, Gift, Trash2, Settings2, Inbox } from 'lucide-react';
 import { toast } from 'sonner';
-import { billingAdminOptions, billingClientOptions, savePlan, deletePlan, saveBillingConfig, setClientAccess, saveTrialConfig, grantClientAccess } from '@/lib/store';
-import { BILLING_LABELS, billingDate, billingMoney, minorUnit, type BillingPlan } from '@/lib/billing';
+import { billingAdminOptions, billingClientOptions, savePlan, deletePlan, saveBillingConfig, setClientAccess, saveTrialConfig, grantClientAccess, planRequestsOptions, setPlanRequestState } from '@/lib/store';
+import { BILLING_LABELS, PLAN_REQUEST_LABELS, billingDate, billingMoney, minorUnit, type BillingPlan } from '@/lib/billing';
 import { PageHeader } from '@/components/app-shell';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -44,6 +44,7 @@ function BillingAdmin() {
         <TabsTrigger value="plans"><CreditCard className="mr-2 size-4" />Forfaits et tarifs</TabsTrigger>
         <TabsTrigger value="settings"><Settings2 className="mr-2 size-4" />Paramètres de facturation</TabsTrigger>
         <TabsTrigger value="trial"><Clock className="mr-2 size-4" />Essai gratuit</TabsTrigger>
+        <TabsTrigger value="requests"><Inbox className="mr-2 size-4" />Demandes de forfait</TabsTrigger>
       </TabsList></div>
       <TabsContent value="clients" className="py-6">
         <div className="mb-5 flex flex-wrap items-center justify-between gap-4"><h2 className="text-lg font-semibold">Clients</h2><div className="flex items-center gap-2"><Search className="size-4 text-muted-foreground" /><Input aria-label="Rechercher dans cette page" placeholder="Rechercher dans cette page" value={search} onChange={(e) => setSearch(e.target.value)} /></div></div>
@@ -60,6 +61,7 @@ function BillingAdmin() {
         <p className="mt-6 border-t border-border pt-4 text-sm text-muted-foreground">Paiement non configuré. La suspension bloque les nouvelles activations, sans supprimer les données ni couper la diffusion existante.</p>
       </TabsContent>
       <TabsContent value="trial" className="py-6"><TrialSettings settings={data.settings} onSave={refresh} /></TabsContent>
+      <TabsContent value="requests" className="py-6"><PlanRequests currency={data.settings.currency} /></TabsContent>
     </Tabs>
     <Dialog open={editing !== null} onOpenChange={(open) => { if (!open) setEditing(null); }}><DialogContent><DialogHeader><DialogTitle>{editing === 'new' ? 'Ajouter un palier' : 'Modifier le forfait'}</DialogTitle><DialogDescription>Les changements du catalogue ne modifient pas les droits déjà attribués.</DialogDescription></DialogHeader>{editing && <PlanEditor key={editing === 'new' ? 'new' : editing.id} plan={editing === 'new' ? null : editing} currency={data.settings.currency} onSave={async () => { await refresh(); setEditing(null); }} />}</DialogContent></Dialog>
     <Dialog open={client !== null} onOpenChange={(open) => { if (!open) setClient(null); }}><DialogContent className="max-h-[90svh] overflow-y-auto sm:max-w-2xl"><DialogHeader><DialogTitle>Compte client</DialogTitle><DialogDescription>Écrans, accès et facturation du compte sélectionné.</DialogDescription></DialogHeader>{client && <ClientDetails key={client} userId={client} plans={data.plans} suspended={data.clients.find((c) => c.user_id === client)?.status === 'suspended'} onChange={refresh} />}</DialogContent></Dialog>
@@ -100,4 +102,26 @@ function ClientGrants({ userId, onChange }: { userId: string; onChange: () => Pr
   const [busy, setBusy] = useState(false);
   const labels = { free_screens: 'Nombre total d’écrans offerts', special: 'Capacité de l’abonnement spécial', extend_trial: 'Jours d’essai supplémentaires' };
   return <section className="space-y-3 border-t pt-4"><h3 className="flex items-center gap-2 font-medium"><Gift className="size-4" /> Gestes commerciaux</h3><Select value={kind} onValueChange={(v) => setKind(v as typeof kind)}><SelectTrigger aria-label="Type de geste"><SelectValue /></SelectTrigger><SelectContent><SelectItem value="free_screens">Écrans gratuits</SelectItem><SelectItem value="special">Abonnement spécial (non facturé)</SelectItem><SelectItem value="extend_trial">Prolonger l’essai</SelectItem></SelectContent></Select><div className="grid gap-3 sm:grid-cols-2"><div className="space-y-1"><Label htmlFor="grant-value">{labels[kind]}</Label><Input id="grant-value" type="number" min={0} step={kind === 'special' ? 5 : 1} value={value} onChange={(e) => setValue(e.target.value)} /></div>{kind === 'special' && <div className="space-y-1"><Label htmlFor="grant-until">Fin (optionnelle)</Label><Input id="grant-until" type="date" value={until} onChange={(e) => setUntil(e.target.value)} /></div>}</div><Button variant="outline" disabled={busy} onClick={async () => { setBusy(true); try { await grantClientAccess({ userId, kind, value: Number(value), until: kind === 'special' && until ? new Date(`${until}T23:59:59`).toISOString() : null }); await onChange(); toast.success('Droits mis à jour'); } catch (err) { toast.error(err instanceof Error ? err.message : 'Modification refusée'); } finally { setBusy(false); } }}>Appliquer</Button></section>;
+}
+
+function PlanRequests({ currency }: { currency: string | null }) {
+  const [page, setPage] = useState(0);
+  const { data, error, isPending } = useQuery(planRequestsOptions(page));
+  const queryClient = useQueryClient();
+  const [busy, setBusy] = useState<string | null>(null);
+  const [confirming, setConfirming] = useState<{ id: string; action: 'activated' | 'declined' } | null>(null);
+  const refresh = async () => { await Promise.all([queryClient.invalidateQueries({ queryKey: ['plan-requests'] }), queryClient.invalidateQueries({ queryKey: ['billing-admin'] }), queryClient.invalidateQueries({ queryKey: ['billing-account'] })]); };
+  if (isPending) return <p role="status">Chargement des demandes…</p>;
+  if (error || !data) return <p role="alert">Les demandes n’ont pas pu être chargées.</p>;
+  const run = async (id: string, action: 'contacted' | 'declined' | 'activated') => {
+    setBusy(id);
+    try { await setPlanRequestState(id, action); await refresh(); toast.success(action === 'activated' ? 'Forfait activé' : action === 'declined' ? 'Demande refusée' : 'Demande marquée contactée'); }
+    catch (err) { toast.error(err instanceof Error ? err.message : 'Modification refusée'); }
+    finally { setBusy(null); setConfirming(null); }
+  };
+  return <div>
+    <div className="mb-5 flex flex-wrap items-center justify-between gap-3"><h2 className="text-lg font-semibold">Demandes de forfait</h2><p className="text-sm text-muted-foreground">{data.pending} en attente · {data.total} au total</p></div>
+    {data.requests.length ? <div className="overflow-x-auto"><Table><TableHeader><TableRow><TableHead>Client</TableHead><TableHead>Forfait demandé</TableHead><TableHead>Message</TableHead><TableHead>État</TableHead><TableHead>Reçue le</TableHead><TableHead /></TableRow></TableHeader><TableBody>{data.requests.map((r) => <TableRow key={r.id}><TableCell><p className="font-medium">{r.full_name || r.org_name || 'Client'}</p><p className="text-xs text-muted-foreground">{r.email ?? 'Adresse non renseignée'}</p></TableCell><TableCell><p className="font-medium">{r.plan_name}</p><p className="text-xs text-muted-foreground">{r.plan_capacity} écrans · {billingMoney(r.plan_amount, currency)}</p></TableCell><TableCell className="max-w-xs"><p className="text-sm">{r.note ?? '—'}</p></TableCell><TableCell>{PLAN_REQUEST_LABELS[r.status]}</TableCell><TableCell>{billingDate(r.created_at)}</TableCell><TableCell><div className="flex flex-wrap gap-2">{r.status === 'pending' && <Button variant="outline" size="sm" disabled={busy === r.id} onClick={() => run(r.id, 'contacted')}>Marquer contacté</Button>}{(r.status === 'pending' || r.status === 'contacted') && <><Button size="sm" disabled={busy === r.id} onClick={() => setConfirming({ id: r.id, action: 'activated' })}>Activer le forfait</Button><Button variant="outline" size="sm" disabled={busy === r.id} onClick={() => setConfirming({ id: r.id, action: 'declined' })}>Refuser</Button></>}{confirming?.id === r.id && <div className="flex flex-wrap items-center gap-2 border-t pt-2 text-sm"><p>{confirming.action === 'activated' ? `Attribuer ${r.plan_name} (${r.plan_capacity} écrans) à ce compte ?` : 'Refuser cette demande ?'}</p><Button size="sm" disabled={busy === r.id} onClick={() => run(r.id, confirming.action)}>Confirmer</Button><Button variant="outline" size="sm" disabled={busy === r.id} onClick={() => setConfirming(null)}>Annuler</Button></div>}</div></TableCell></TableRow>)}</TableBody></Table></div> : <p className="text-sm text-muted-foreground">Aucune demande enregistrée.</p>}
+    <div className="mt-4 flex items-center justify-end gap-3"><Button variant="outline" size="icon" aria-label="Demandes précédentes" disabled={page === 0} onClick={() => setPage(page - 1)}><ArrowLeft /></Button><span className="text-sm">Page {page + 1} · {data.total} demandes</span><Button variant="outline" size="icon" aria-label="Demandes suivantes" disabled={(page + 1) * 25 >= data.total} onClick={() => setPage(page + 1)}><ArrowRight /></Button></div>
+  </div>;
 }

@@ -350,3 +350,8 @@
 - [x] Reprendre les tarifs du catalogue publié dans les CGV (aucun montant codé en dur) et vérifier le rendu sur ordinateur et téléphone ; 496 tests réussis, compilation correcte.
 - [ ] Remplacer les champs entre crochets de src/lib/legal-identity.ts par la raison sociale, l’adresse du siège, le RC, l’IF et l’ICE dès que le responsable légal les communique.
 - [ ] Faire relire les trois pages par un conseiller juridique avant de les rendre opposables.
+
+## Paiement client (virement + facture)
+- [ ] Afficher les coordonnées bancaires (banque, titulaire, RIB/IBAN) au client qui demande un forfait — attend le RIB de Karim
+- [ ] Facture PDF éditée pour le client (numéro, date, TVA, logo) — à valider avec Karim
+- [ ] Relancer le client resté sans preuve de virement

@@ -692,6 +692,48 @@ export type Database = {
         }
         Relationships: []
       }
+      plan_requests: {
+        Row: {
+          created_at: string
+          handled_at: string | null
+          handled_by: string | null
+          id: string
+          note: string | null
+          plan_id: string
+          status: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          handled_at?: string | null
+          handled_by?: string | null
+          id?: string
+          note?: string | null
+          plan_id: string
+          status?: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          handled_at?: string | null
+          handled_by?: string | null
+          id?: string
+          note?: string | null
+          plan_id?: string
+          status?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "plan_requests_plan_id_fkey"
+            columns: ["plan_id"]
+            isOneToOne: false
+            referencedRelation: "billing_plans"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       playlist_items: {
         Row: {
           block_instance_id: string | null
@@ -1831,6 +1873,16 @@ export type Database = {
         Args: { p_id: string; p_owner: string }
         Returns: Json
       }
+      plan_request_create: {
+        Args: { p_note: string; p_plan: string }
+        Returns: Json
+      }
+      plan_request_handle: {
+        Args: { p_action: string; p_id: string }
+        Returns: undefined
+      }
+      plan_request_my: { Args: Record<PropertyKey, never>; Returns: Json }
+      plan_requests_list: { Args: { p_page?: number }; Returns: Json }
       playlist_ticker_key_status: {
         Args: { p_playlist: string }
         Returns: Json

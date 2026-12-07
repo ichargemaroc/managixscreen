@@ -1,7 +1,7 @@
 import { createServerFn } from '@tanstack/react-start';
 import { z } from 'zod';
 import { requireSupabaseAuth } from '@/integrations/supabase/auth-middleware';
-import { billingAccountSchema, billingAdminSchema, billingClientSchema, billingError, planInputSchema, settingsInputSchema, trialSettingsInputSchema, grantInputSchema } from './billing';
+import { billingAccountSchema, billingAdminSchema, billingClientSchema, billingError, billingMoney, planInputSchema, settingsInputSchema, trialSettingsInputSchema, grantInputSchema, planRequestInputSchema, planRequestCreatedSchema, planRequestMineSchema, planRequestsAdminSchema } from './billing';
 
 export const getBillingAccount = createServerFn({ method: 'POST' }).middleware([requireSupabaseAuth]).handler(async ({ context }) => {
   const { data, error } = await context.supabase.rpc('billing_my_account');
@@ -49,5 +49,54 @@ export const grantBillingAccess = createServerFn({ method: 'POST' }).middleware(
 });
 export const scheduleDowngrade = createServerFn({ method: 'POST' }).middleware([requireSupabaseAuth]).inputValidator(z.object({ planId: z.string().uuid().nullable(), keep: z.array(z.string().uuid()).max(100000) })).handler(async ({ context, data }) => {
   const result = await context.supabase.rpc('billing_schedule_downgrade', { p_plan: data.planId as string, p_keep: data.keep });
+  if (result.error) throw new Error(billingError(result.error.message));
+});
+
+/** A client asks to move to a published plan; payment is settled out of band. */
+export const requestBillingPlan = createServerFn({ method: 'POST' }).middleware([requireSupabaseAuth]).inputValidator(planRequestInputSchema).handler(async ({ context, data }) => {
+  const created = await context.supabase.rpc('plan_request_create', { p_plan: data.planId, p_note: data.note ?? '' });
+  if (created.error) throw new Error(billingError(created.error.message));
+  const info = planRequestCreatedSchema.parse(created.data);
+  const { sendTemplateEmail } = await import('@/lib/email-templates/send-email');
+  try {
+    await sendTemplateEmail('plan-request-notification', 'karim.gharbi@me.com', {
+      templateData: {
+        name: info.full_name ?? undefined,
+        email: info.email ?? undefined,
+        company: info.org_name ?? undefined,
+        planName: info.plan_name,
+        capacity: info.plan_capacity,
+        amount: info.plan_amount !== null ? billingMoney(info.plan_amount, info.currency) : undefined,
+        note: info.note ?? undefined,
+      },
+      idempotencyKey: `plan-request-notify-${info.id}`,
+    });
+    if (info.email) {
+      await sendTemplateEmail('plan-request-confirmation', info.email, {
+        templateData: { name: info.full_name ?? undefined, planName: info.plan_name, capacity: info.plan_capacity },
+        idempotencyKey: `plan-request-confirm-${info.id}`,
+      });
+    }
+  } catch (error) {
+    console.error('plan request email', error instanceof Error ? error.message : 'error');
+  }
+  return { ok: true as const };
+});
+
+/** The client's own latest request, so the Abonnement page can show its progress. */
+export const getPlanRequestMine = createServerFn({ method: 'POST' }).middleware([requireSupabaseAuth]).handler(async ({ context }) => {
+  const result = await context.supabase.rpc('plan_request_my');
+  if (result.error) throw new Error('Votre demande n’a pas pu être chargée.');
+  return planRequestMineSchema.parse(result.data ?? null);
+});
+
+export const getPlanRequests = createServerFn({ method: 'POST' }).middleware([requireSupabaseAuth]).inputValidator(z.object({ page: z.number().int().min(0).max(100000) })).handler(async ({ context, data }) => {
+  const result = await context.supabase.rpc('plan_requests_list', { p_page: data.page });
+  if (result.error) throw new Error('Administration réservée aux administrateurs de Screenflow.');
+  return planRequestsAdminSchema.parse(result.data);
+});
+
+export const handlePlanRequest = createServerFn({ method: 'POST' }).middleware([requireSupabaseAuth]).inputValidator(z.object({ id: z.string().uuid(), action: z.enum(['contacted', 'declined', 'activated']) })).handler(async ({ context, data }) => {
+  const result = await context.supabase.rpc('plan_request_handle', { p_id: data.id, p_action: data.action });
   if (result.error) throw new Error(billingError(result.error.message));
 });

@@ -37,6 +37,10 @@ export function billingError(message: string) {
   if (message.includes('CAPACITY_BELOW_USAGE')) return 'Ce forfait est inférieur au nombre d’écrans utilisés. Désactivez les écrans en trop avant de réduire la capacité.';
   if (message.includes('DEVICE_REVOKED')) return 'Cet appareil a été révoqué ; un nouveau jumelage est nécessaire.';
   if (message.includes('PROVIDER_MANAGED')) return 'Cet abonnement doit être modifié chez le fournisseur de paiement.';
+  if (message.includes('PLAN_REQUEST_PENDING')) return 'Vous avez déjà une demande de forfait en cours. Nous revenons vers vous très vite.';
+  if (message.includes('UNKNOWN_PLAN')) return 'Ce forfait n’est plus disponible. Choisissez une autre offre.';
+  if (message.includes('INVALID_NOTE')) return 'Votre message est trop long (1 000 caractères maximum).';
+  if (message.includes('REQUEST_CLOSED')) return 'Cette demande a déjà été traitée.';
   return 'La modification n’a pas pu être enregistrée. Vérifiez vos droits et réessayez.';
 }
 export const deviceEntitlementSchema = z.object({ version: z.literal(1), active: z.boolean(), revision: z.number().int().nonnegative() });
@@ -52,3 +56,60 @@ export function monthlyEquivalentLabel(discount: number | null) { return discoun
 export function publishedPlans<T extends Pick<BillingPlan, 'published' | 'capacity'>>(plans: readonly T[]): T[] {
   return plans.filter(plan => plan.published).sort((a, b) => a.capacity - b.capacity);
 }
+
+export const planRequestStatus = z.enum(['pending', 'contacted', 'activated', 'declined']);
+export const PLAN_REQUEST_LABELS: Record<z.infer<typeof planRequestStatus>, string> = {
+  pending: 'En attente',
+  contacted: 'Client contacté',
+  activated: 'Forfait activé',
+  declined: 'Refusée',
+};
+export const planRequestInputSchema = z.object({
+  planId: z.string().uuid(),
+  note: z.string().trim().max(1000).optional(),
+});
+export const planRequestMineSchema = z.object({
+  id: z.string().uuid(),
+  status: planRequestStatus,
+  note: z.string().nullable(),
+  created_at: z.string(),
+  handled_at: z.string().nullable(),
+  plan_name: z.string(),
+  plan_capacity: z.number().int(),
+}).nullable();
+export const planRequestsAdminSchema = z.object({
+  requests: z.array(z.object({
+    id: z.string().uuid(),
+    user_id: z.string().uuid(),
+    plan_id: z.string().uuid(),
+    status: planRequestStatus,
+    note: z.string().nullable(),
+    created_at: z.string(),
+    handled_at: z.string().nullable(),
+    plan_name: z.string(),
+    plan_capacity: z.number().int(),
+    plan_amount: z.number().nullable(),
+    email: z.string().nullable(),
+    full_name: z.string().nullable(),
+    org_name: z.string().nullable(),
+  })),
+  total: z.number().int(),
+  pending: z.number().int(),
+});
+export type PlanRequestMine = z.infer<typeof planRequestMineSchema>;
+export type PlanRequestsAdmin = z.infer<typeof planRequestsAdminSchema>;
+/** What plan_request_create() returns: the stored request plus everything the French e-mails need. */
+export const planRequestCreatedSchema = z.object({
+  id: z.string().uuid(),
+  status: planRequestStatus,
+  created_at: z.string(),
+  note: z.string().nullable(),
+  plan_name: z.string(),
+  plan_capacity: z.number().int(),
+  plan_amount: z.number().nullable(),
+  currency: z.string().nullable(),
+  email: z.string().nullable(),
+  full_name: z.string().nullable(),
+  org_name: z.string().nullable(),
+});
+export type PlanRequestCreated = z.infer<typeof planRequestCreatedSchema>;

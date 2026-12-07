@@ -3,6 +3,8 @@ import { template as trialDay7 } from './trial-day-7'
 import { template as trialEnding } from './trial-ending'
 import { template as contactNotification } from './contact-notification'
 import { template as contactConfirmation } from './contact-confirmation'
+import { template as planRequestNotification } from './plan-request-notification'
+import { template as planRequestConfirmation } from './plan-request-confirmation'
 
 export interface TemplateEntry {
   component: ComponentType<any>
@@ -26,6 +28,8 @@ export const TEMPLATES: Record<string, TemplateEntry> = {
   'trial-ending': trialEnding,
   'contact-notification': contactNotification,
   'contact-confirmation': contactConfirmation,
+  'plan-request-notification': planRequestNotification,
+  'plan-request-confirmation': planRequestConfirmation,
   // Add templates here as they are created, e.g.:
   // 'welcome': welcomeTemplate,
 }
