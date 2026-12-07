@@ -1,15 +1,16 @@
 import { Link } from "@tanstack/react-router";
 import { reportedWebpageFailure } from '@/lib/webpage-diagnostics';
-import { useEffect, useState } from "react";
-import { Activity, AlertTriangle, Eye, Monitor, RefreshCw } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
+import { Activity, AlertTriangle, Eye, Monitor, RefreshCw, Film, Globe, Music, MapPin, ArrowUpRight } from "lucide-react";
 import { PageHeader, EmptyState, StatusBadge } from "@/components/app-shell";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { WebpagePreview } from "@/components/webpage-preview";
-import { useStore, mediaPreviewOptions, type Media } from "@/lib/store";
+import { useStore, mediaPreviewOptions, mediaThumbnailOptions, type Media } from "@/lib/store";
 import { useQuery } from "@tanstack/react-query";
 import { parseStorageReport, formatStorageBytes } from '@/lib/device-storage';
+import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '@/components/ui/accordion';
 
 type Filter = "all" | "online" | "offline";
 const playbackLabels: Record<string, string> = { playing: "En lecture", paused: "En pause", idle: "Inactif" };
@@ -23,8 +24,8 @@ function ago(iso: string | null, now: number) {
   return `il y a ${Math.round(s / 86400)} j`;
 }
 
-export function ScreenMonitoring({ showSummary = true }: { showSummary?: boolean }) {
-  const { screens, playlists, media, refresh } = useStore();
+export function ScreenMonitoring({ showSummary = true, visual = false }: { showSummary?: boolean; visual?: boolean }) {
+  const { screens, playlists, media, groups, refresh } = useStore();
   const [filter, setFilter] = useState<Filter>("all");
   const [previewScreenId, setPreviewScreenId] = useState<string | null>(null);
   const [now, setNow] = useState(() => Date.now());
@@ -63,7 +64,7 @@ export function ScreenMonitoring({ showSummary = true }: { showSummary?: boolean
         ))}
       </div>
       {screens.length === 0 ? (
-        <Card><EmptyState icon={Monitor} title="Aucun écran" text="Ajoutez une TV pour la surveiller ici." /></Card>
+        <EmptyState icon={Monitor} title="Vos écrans apparaîtront ici" text="Aucune TV n’est encore connectée à votre compte." action={<Button asChild><Link to="/screens" search={{ new: "1" }}>Connecter une TV</Link></Button>} />
       ) : (
         <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
           {shown.map((s) => {
@@ -72,6 +73,29 @@ export function ScreenMonitoring({ showSummary = true }: { showSummary?: boolean
             const md = media.find((m) => m.id === pb.media_id);
             const storage = parseStorageReport(s.deviceInfo);
             const webpageFailure = reportedWebpageFailure(s.playbackStatus);
+            if (visual) {
+              const group = groups?.find((g) => g.id === s.groupId);
+              const connected = s.status === "online" && s.enabled !== false && !s.revoked;
+              const state = s.revoked ? "Accès retiré" : s.enabled === false ? "Désactivée" : !s.deviceId ? "En attente de connexion" : s.status !== "online" ? "Sans connexion" : pb.standby ? "En veille" : pb.state === "playing" ? "Lecture en cours" : pb.state === "paused" ? "Lecture en pause" : "Connectée";
+              return <Card key={s.id} className="min-w-0 overflow-hidden p-4">
+                <div className="tv-bezel rounded-lg p-1.5">
+                  <div className="tv-panel relative aspect-video overflow-hidden rounded-sm">
+                    <ReportedThumbnail key={md?.id ?? 'empty'} media={md} />
+                    <span className="absolute left-2 top-2 inline-flex max-w-[calc(100%-16px)] items-center gap-1.5 rounded-full bg-player-background/90 px-2 py-1 text-xs text-player-foreground"><span className={`size-1.5 shrink-0 rounded-full ${connected ? 'bg-success' : 'bg-muted-foreground'}`} />{state}</span>
+                  </div>
+                </div>
+                <div aria-hidden="true" className="tv-bezel mx-auto h-2 w-10" />
+                <div aria-hidden="true" className="tv-bezel mx-auto h-1 w-20 rounded-full" />
+                <div className="mt-4 flex items-start justify-between gap-2">
+                  <div className="min-w-0"><Link to="/screens/$screenId" params={{ screenId: s.id }} className="block truncate font-medium hover:text-primary hover:underline">{s.name}</Link><p className="mt-1 flex items-center gap-1 text-xs text-muted-foreground"><MapPin className="size-3 shrink-0" /><span className="truncate">{[group?.name, s.location || group?.location].filter(Boolean).join(' · ') || 'Lieu non renseigné'}</span></p></div>
+                  <Button asChild variant="ghost" size="icon" className="size-8 shrink-0"><Link to="/screens/$screenId" params={{ screenId: s.id }} aria-label={`Gérer ${s.name}`}><ArrowUpRight className="size-4" /></Link></Button>
+                </div>
+                <div className="mt-4 border-t pt-3"><p className="text-xs text-muted-foreground">Dernier contenu signalé</p><p className="mt-1 truncate text-sm">{md?.name ?? 'Aucun contenu signalé'}</p><p className="mt-1 truncate text-xs text-muted-foreground">Playlist : {pl?.name ?? 'Aucune'}</p></div>
+                {webpageFailure && <p className="mt-3 text-xs text-destructive">{webpageFailure}</p>}
+                <Accordion type="single" collapsible className="mt-2"><AccordionItem value="details" className="border-0"><AccordionTrigger className="py-3 text-xs text-muted-foreground">Informations de la TV</AccordionTrigger><AccordionContent><dl className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-3 gap-y-2 text-xs"><dt className="text-muted-foreground">Dernière connexion</dt><dd>{ago(s.lastSeen, now)}</dd><dt className="text-muted-foreground">Contenu mis à jour</dt><dd>{ago(s.lastSyncAt, now)}</dd><dt className="text-muted-foreground">Version du lecteur</dt><dd className="truncate">{s.playerVersion ?? 'Non renseignée'}</dd><dt className="text-muted-foreground">Espace disponible</dt><dd>{storage ? formatStorageBytes(storage.storage_available_bytes) : 'Non renseigné'}</dd></dl>{storage?.storage_source === 'browser' && <p className="mt-2 text-xs text-muted-foreground">Espace du navigateur, pas de la TV.</p>}</AccordionContent></AccordionItem></Accordion>
+                <Button variant="outline" className="w-full" onClick={() => setPreviewScreenId(s.id)} aria-label={`Voir le contenu de ${s.name}`}><Eye className="size-4" />Voir le contenu</Button>
+              </Card>;
+            }
             return (
               <Card key={s.id} className={s.status === "online" ? "" : "opacity-80"}>
                 <CardContent className="space-y-3 p-5">
@@ -123,6 +147,29 @@ export function ScreenMonitoring({ showSummary = true }: { showSummary?: boolean
       </Dialog>
     </div>
   );
+}
+
+function ReportedThumbnail({ media }: { media: Media | undefined }) {
+  const ref = useRef<HTMLDivElement>(null);
+  const [visible, setVisible] = useState(false);
+  useEffect(() => {
+    const node = ref.current;
+    if (!node) return;
+    const observer = new IntersectionObserver(([entry]) => {
+      if (entry?.isIntersecting) { setVisible(true); observer.disconnect(); }
+    });
+    observer.observe(node);
+    return () => observer.disconnect();
+  }, []);
+  return <div ref={ref} className="flex h-full w-full flex-col items-center justify-center gap-2 p-4 text-center">
+    {media?.type === 'image' && visible ? <ReportedImage media={media} /> : <><span aria-hidden="true">{media?.type === 'video' ? <Film className="size-8 opacity-60" /> : media?.type === 'webpage' ? <Globe className="size-8 opacity-60" /> : media?.type === 'audio' ? <Music className="size-8 opacity-60" /> : <Monitor className="size-8 opacity-60" />}</span><span className="line-clamp-2 text-xs opacity-80">{media?.name ?? 'Aucun aperçu disponible'}</span></>}
+  </div>;
+}
+
+function ReportedImage({ media }: { media: Media }) {
+  const [failed, setFailed] = useState(false);
+  const { data: url } = useQuery(mediaThumbnailOptions(media, true));
+  return url && !failed ? <img src={url} alt={media.name} onError={() => setFailed(true)} className="absolute inset-0 h-full w-full object-contain" /> : <span className="line-clamp-2 text-xs opacity-80">{media.name}</span>;
 }
 
 function MonitoringMediaPreview({ media }: { media: Media }) {

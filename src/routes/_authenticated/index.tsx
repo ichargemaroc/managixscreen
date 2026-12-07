@@ -33,23 +33,22 @@ export function Dashboard() {
   ];
   return (
     <div className="mx-auto max-w-7xl">
-      <PageHeader title="Tableau de bord" description="État de votre réseau d'affichage en un coup d'œil." action={<div className="flex flex-wrap gap-2"><Button asChild variant="outline"><Link to="/subscription"><CreditCard /> Abonnement</Link></Button><Button asChild><Link to="/screens"><Monitor /> Gérer les écrans</Link></Button></div>} />
-      <div className="grid grid-cols-2 gap-x-6 gap-y-8 border-b pb-9 md:grid-cols-3 xl:grid-cols-6">
+      <PageHeader title="Tableau de bord" description="Vos TV, vos contenus et l’essentiel de votre activité." action={<div className="flex flex-wrap gap-2"><Button asChild variant="outline"><Link to="/subscription"><CreditCard /> Abonnement</Link></Button><Button asChild><Link to="/screens" search={{ new: "1" }}><Monitor /> Connecter une TV</Link></Button></div>} />
+      <div className="grid grid-cols-2 gap-x-6 gap-y-5 border-b pb-6 md:grid-cols-3 xl:grid-cols-6">
         {stats.map((s) => (
-          <div key={s.label}>
-            <div className={`mb-4 flex size-12 items-center justify-center rounded-full ${s.tone}`}><s.icon className="size-6" /></div>
-            <p className="text-sm text-muted-foreground">{s.label}</p>
-            <p className="mt-1 font-display text-3xl font-normal tabular-nums">{s.value}</p>
+          <div key={s.label} className="flex items-center gap-3 md:block">
+            <div className={`flex size-10 shrink-0 items-center justify-center rounded-full md:mb-3 md:size-12 ${s.tone}`}><s.icon className="size-5 md:size-6" /></div>
+            <div><p className="text-xs text-muted-foreground md:text-sm">{s.label}</p><p className="mt-1 font-display text-2xl font-normal tabular-nums md:text-3xl">{s.value}</p></div>
           </div>
         ))}
       </div>
-      <div className="mt-8">
+      <section className="mt-8" aria-labelledby="dashboard-monitoring-title">
+        <div className="mb-4 flex flex-wrap items-center justify-between gap-2"><h2 id="dashboard-monitoring-title" className="text-lg font-medium">Vos téléviseurs</h2><Button asChild variant="ghost" size="sm"><Link to="/screens">Gérer les écrans</Link></Button></div>
+        <ScreenMonitoring showSummary={false} visual />
+      </section>
+      <div className="mt-10">
         <ScreenHealthChart screens={screens} groups={groups} filter="all" onFilter={openGroup} />
       </div>
-      <section className="mt-8" aria-labelledby="dashboard-monitoring-title">
-        <h2 id="dashboard-monitoring-title" className="mb-4 text-lg font-medium">Supervision des téléviseurs</h2>
-        <ScreenMonitoring showSummary={false} />
-      </section>
     </div>
   );
 }

@@ -18,6 +18,8 @@ describe('Dashboard loading', () => {
         screens: [{ id: 'screen-1', name: 'Écran réel', status: 'online', last_seen: new Date().toISOString(), playlist_id: 'playlist-1' }],
         media: [{ id: 'photo-1', name: 'Photo', type: 'image', path: 'owner/photo.jpg' }],
         playlists: [{ id: 'playlist-1', name: 'Playlist réelle' }],
+        groups: [{ id: 'group-1', name: 'Restaurant', location: 'Casablanca' }],
+        screen_entitlements: [{ screen_id: 'screen-1', active: false }],
         device_telemetry: [{ device_id: 'device-1', player_version: 'android-tv-1.0.5', last_sync_at: '2026-11-26T20:17:00Z', playback_status: { state: 'playing', media_id: 'photo-1', playlist_id: 'playlist-1' } }],
         pairing_sessions: [{ screen_id: 'screen-1', device_id: 'device-1', status: 'revoked' }],
       };
@@ -32,13 +34,16 @@ describe('Dashboard loading', () => {
     mocks.thumbnail.mockReset().mockResolvedValue({ data: { signedUrl: 'https://media.test/thumbnail' }, error: null });
   });
 
-  it('loads only five useful tables and never waits for storage signing', async () => {
+  it('loads dashboard metadata and never waits for storage signing', async () => {
     const client = new QueryClient();
     const data = await fetchAll(client, storeScope('/'));
-    expect(mocks.from.mock.calls.map(([table]) => table).sort()).toEqual(['device_telemetry', 'media', 'pairing_sessions', 'playlists', 'screens']);
+    expect(mocks.from.mock.calls.map(([table]) => table).sort()).toEqual(['device_telemetry', 'groups', 'media', 'pairing_sessions', 'playlists', 'screen_entitlements', 'screens']);
     expect(data.screens.map((screen) => screen.name)).toEqual(['Écran réel']);
     expect(data.media).toHaveLength(1);
     expect(data.playlists).toHaveLength(1);
+    expect(data.groups[0]?.name).toBe('Restaurant');
+    expect(data.groups[0]?.location).toBe('Casablanca');
+    expect(data.screens[0]?.enabled).toBe(false);
     expect(data.screens[0]?.playerVersion).toBe('android-tv-1.0.5');
     expect(data.screens[0]?.lastSyncAt).toBe('2026-11-26T20:17:00Z');
     expect(data.screens[0]?.playbackStatus).toEqual({ state: 'playing', media_id: 'photo-1', playlist_id: 'playlist-1' });

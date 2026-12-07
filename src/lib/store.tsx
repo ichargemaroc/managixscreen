@@ -133,7 +133,7 @@ export async function fetchAll(queryClient: QueryClient, scope: StoreScope = 'me
   const full = scope !== 'dashboard';
   const empty = { data: [], error: null };
   const [groups, screens, media, playlists, items, members, sessions, telemetry, commands, walls, wallMembers, wallEvents, entitlements] = await Promise.all([
-    full ? supabase.from("groups").select("*").order("created_at") : empty,
+    supabase.from("groups").select("*").order("created_at"),
     supabase.from("screens").select("*").order("created_at"),
     supabase.from("media").select("*").order("created_at", { ascending: false }),
     supabase.from("playlists").select("*").order("created_at"),
@@ -145,7 +145,7 @@ export async function fetchAll(queryClient: QueryClient, scope: StoreScope = 'me
     full ? supabase.from("video_walls").select("*").order("created_at") : empty,
     full ? supabase.from("video_wall_screens").select("*") : empty,
     full ? supabase.from("video_wall_events").select("id,wall_id,action,effective_at,created_at").order("created_at", { ascending: false }).limit(100) : empty,
-    full ? supabase.from('screen_entitlements').select('screen_id,active') : empty,
+    supabase.from('screen_entitlements').select('screen_id,active'),
   ]);
   for (const r of [groups, screens, media, playlists, items, members, sessions, telemetry, commands, walls, wallMembers, wallEvents, entitlements]) {
     if (r.error) throw r.error;
