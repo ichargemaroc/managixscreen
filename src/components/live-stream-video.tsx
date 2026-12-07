@@ -41,7 +41,16 @@ export function LiveStreamVideo({ url, muted = false, className, onState }: { ur
       const { default: Hls } = await import('hls.js');
       if (destroyed) return;
       if (Hls.isSupported()) {
-        const instance = new Hls({ lowLatencyMode: true, backBufferLength: 30, manifestLoadPolicy: { default: { maxTimeToFirstByteMs: 8000, maxLoadTimeMs: 10000, timeoutRetry: null, errorRetry: null } } });
+        const instance = new Hls({
+          lowLatencyMode: true,
+          // Match the variant to the actual TV resolution and bound buffered media memory.
+          capLevelToPlayerSize: true,
+          maxBufferLength: 20,
+          maxMaxBufferLength: 60,
+          backBufferLength: 15,
+          maxBufferSize: 30 * 1024 * 1024,
+          manifestLoadPolicy: { default: { maxTimeToFirstByteMs: 8000, maxLoadTimeMs: 10000, timeoutRetry: null, errorRetry: null } },
+        });
         hls = instance;
         let recoveries = 0;
         instance.on(Hls.Events.ERROR, (_event, data) => {

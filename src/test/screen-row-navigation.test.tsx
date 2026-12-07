@@ -57,29 +57,29 @@ afterEach(() => {
   mocks.refresh.mockClear();
 });
 
-const rowOf = (name: string) => {
-  const cell = screen.getByText(name);
-  const row = cell.closest("tr");
-  if (!row) throw new Error(`missing table row for ${name}`);
-  return row as HTMLElement;
+const cardOf = (name: string) => {
+  const link = screen.getByRole("link", { name });
+  const card = link.closest(".cursor-pointer");
+  if (!card) throw new Error(`missing TV card for ${name}`);
+  return card as HTMLElement;
 };
 
 it("opens the screen detail page when a row is clicked", () => {
   render(<Screens />);
   expect(screen.queryByText("État & santé du parc")).toBeNull();
-  fireEvent.click(within(rowOf("TV TERRASSE")).getByText("Jamais"));
+  fireEvent.click(within(cardOf("TV TERRASSE")).getByText("En attente de connexion"));
   expect(navigate).toHaveBeenCalledWith({ to: "/screens/$screenId", params: { screenId: "b2" } });
 });
 
 it("opens the detail page of the clicked row, not another one", () => {
   render(<Screens />);
-  fireEvent.click(within(rowOf("TV SALLE")).getByText("Jamais"));
+  fireEvent.click(within(cardOf("TV SALLE")).getByText("En attente de connexion"));
   expect(navigate).toHaveBeenCalledWith({ to: "/screens/$screenId", params: { screenId: "a1" } });
 });
 
 it("does not navigate when the row's own link or delete button is clicked", () => {
   render(<Screens />);
-  const row = rowOf("TV SALLE");
+  const row = cardOf("TV SALLE");
   fireEvent.click(within(row).getByText("TV SALLE"));
   fireEvent.click(within(row).getByRole("button", { name: "Supprimer" }));
   expect(navigate).not.toHaveBeenCalled();
@@ -88,14 +88,14 @@ it("does not navigate when the row's own link or delete button is clicked", () =
 it("asks for confirmation before deleting the TV of the clicked row", async () => {
   mocks.deleteScreen.mockResolvedValue(undefined);
   render(<Screens />);
-  fireEvent.click(within(rowOf("TV TERRASSE")).getByRole("button", { name: "Supprimer" }));
+  fireEvent.click(within(cardOf("TV TERRASSE")).getByRole("button", { name: "Supprimer" }));
   expect(mocks.deleteScreen).not.toHaveBeenCalled();
   expect(screen.getByText("Supprimer cette TV ?")).toBeTruthy();
 
   fireEvent.click(screen.getByRole("button", { name: "Annuler" }));
   expect(mocks.deleteScreen).not.toHaveBeenCalled();
 
-  fireEvent.click(within(rowOf("TV TERRASSE")).getByRole("button", { name: "Supprimer" }));
+  fireEvent.click(within(cardOf("TV TERRASSE")).getByRole("button", { name: "Supprimer" }));
   fireEvent.click(within(screen.getByRole("dialog")).getByRole("button", { name: "Supprimer" }));
   await waitFor(() => expect(mocks.deleteScreen).toHaveBeenCalledWith("b2"));
   expect(mocks.refresh).toHaveBeenCalled();

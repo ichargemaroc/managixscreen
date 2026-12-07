@@ -1732,6 +1732,10 @@ export type Database = {
         Args: { p_device: string; p_hash: string }
         Returns: Json
       }
+      device_content_bundle: {
+        Args: { p_device: string; p_hash: string }
+        Returns: Json
+      }
       device_entitlement: {
         Args: { p_device: string; p_hash: string }
         Returns: Json

@@ -11,7 +11,7 @@
 - Réutilisation de `device_commands`, avec `wall_id`, `test_id` et `payload`. Aucun nouveau système d’identité ni table de commandes parallèle.
 - RPC propriétaire transactionnelle : coordonnées calculées depuis les affectations en base, durée bornée, annulation des anciennes commandes de test, file pleine signalée. Les écritures directes restent interdites aux comptes ordinaires.
 - Poll appareil réservé au service : jeton et jumelage revalidés, tests périmés ou affectations devenues incompatibles exclus. Un envoi individuel ordinaire ne peut pas fabriquer un test de position.
-- Lecture des commandes toutes les cinq secondes, indépendante des téléchargements ; pas de connexion instantanée garantie. Le manifeste du mur est désormais relu toutes les quinze secondes pour garder une marge sous la limite existante de 30 requêtes/minute.
+- Lecture des commandes toutes les dix secondes, indépendante des téléchargements ; pas de connexion instantanée garantie. Le manifeste du mur est relu toutes les trente secondes pour garder une marge sous la limite existante de 30 requêtes/minute.
 - L’arrêt nécessite une connexion : une TV déconnectée revient au contenu à son échéance locale, sans faux arrêt confirmé.
 - Les six fonds contrastés alternent dans les grandes grilles ; le numéro unique reste le repère de chaque case.
 
@@ -66,7 +66,7 @@ Le lecteur partagé `src/player` utilise le même mode mur dans `/player` et dan
 - Le média global est téléchargé et mis en cache sur chaque appareil, puis réellement découpé au rendu par Canvas. Les portions ne sont pas des copies de l’image entière.
 - Le cadrage conserve les proportions du média global, puis applique le viewport et les espaces du panneau. Si les proportions physiques du panneau diffèrent, des bandes évitent la déformation.
 - L’époque du serveur, l’estimation d’écart d’horloge au milieu de l’aller-retour et la position persistée pilotent la lecture vidéo ; correction de dérive toutes les 500 ms, seuil de seek de 250 ms et vitesse ajustée entre 0,97 et 1,03.
-- En mode mur, lecture du manifeste toutes les 15 secondes ; lecture indépendante des commandes toutes les 5 secondes pour que le test de position ne dépende pas des téléchargements.
+- En mode mur, lecture du manifeste toutes les 30 secondes ; lecture indépendante des commandes toutes les 10 secondes pour que le test de position ne dépende pas des téléchargements.
 - Le cache conserve média, mur, position et écart d’horloge ; reconnexion et reprise après réouverture sans rejumelage. Les commandes locales pause/suivant sont désactivées dans ce mode.
 - Supprimer le mur rend aux appareils leur playlist standard à la prochaine synchronisation.
 
@@ -81,7 +81,7 @@ Le lecteur partagé `src/player` utilise le même mode mur dans `/player` et dan
 
 ## Limites et essais restant à faire
 - Pas de transcodage serveur, pas de fichiers vidéo pré-découpés : chaque TV reçoit le fichier source entier et ne montre que sa portion. La bande passante, le stockage et le décodage restent ceux du média global. Pré-découper les téléchargements nécessite un service de traitement vidéo externe.
-- Synchronisation logicielle best-effort, non verrouillée à l’image près. Le délai de 15 secondes ne garantit pas que tous les appareils ont fini un gros téléchargement ; les retardataires rejoignent la position commune une fois prêts. Pas de barrière de disponibilité de tous les panneaux.
+- Synchronisation logicielle best-effort, non verrouillée à l’image près. Le délai de 30 secondes ne garantit pas que tous les appareils ont fini un gros téléchargement ; les retardataires rejoignent la position commune une fois prêts. Pas de barrière de disponibilité de tous les panneaux.
 - Hors ligne, la dernière commande reçue continue ; un appareil déconnecté ne peut recevoir une nouvelle pause ou un arrêt.
 - Après redémarrage, une horloge système incorrecte peut entraîner un écart jusqu’au prochain échange serveur ; aucun NTP natif ni genlock n’est implémenté.
 - L’orientation configure les proportions du mur ; le lecteur natif conserve le plein écran paysage existant. La rotation physique des panneaux portrait n’est pas automatiquement pilotée.

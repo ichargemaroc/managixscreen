@@ -27,6 +27,7 @@ export type Item = NonNullable<Content["playlist"]>["items"][number];
 export function overlayItem(content: Content): Item | null { return content.image_overlay?.settings.enabled ? { id: content.image_overlay.media.id, position: 0, display_duration: 1, media: content.image_overlay.media } : null; }
 export function contentItems(content: Content): Item[] { const overlay = overlayItem(content); return [...(content.playlist?.items ?? []), ...(content.layout?.zones.flatMap(z => z.playlist?.items ?? []) ?? []), ...(overlay ? [overlay] : [])]; }
 export const commandsSchema = z.object({ server_time: z.string().optional(), commands: z.array(z.object({ id: z.string().uuid(), command: z.enum(["refresh_content", "reload_playlist", "restart_player", "clear_cache", "position_test", "stop_position_test", "update_apk"]), expires_at: z.string(), payload: z.unknown().optional() })) });
+export const PLAYER_POLL_INTERVALS = Object.freeze({ content: 30000, commands: 10000, heartbeat: 30000, pairing: 5000 });
 // Uploaded media IDs are immutable; editing order/duration must not redownload large videos.
 export function cacheKey(_content: Content, item: Item) { return `media:${item.media.id}:${item.media.type}:${item.media.size}`; }
 export function legacyCacheKey(content: Content, item: Item) { return `${content.playlist?.id}:${content.playlist?.updated_at}:${item.media.id}`; }

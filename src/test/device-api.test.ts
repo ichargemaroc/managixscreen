@@ -1,8 +1,8 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { handleDeviceRequest } from "@/lib/device-api.server";
 
-const mocks = vi.hoisted(() => ({ from: vi.fn(), rpc: vi.fn(), layout:vi.fn(),entitlement: vi.fn(), storage: { from: vi.fn() } }));
-vi.mock("@/integrations/supabase/client.server", () => ({ supabaseAdmin: { ...mocks, rpc: (name: string, args: unknown) => name === 'device_layout' ? mocks.layout(args) : name === 'device_entitlement' ? mocks.entitlement(args) : mocks.rpc(name, args) } }));
+const mocks = vi.hoisted(() => ({ from: vi.fn(), rpc: vi.fn(), bundle: vi.fn(), layout:vi.fn(),entitlement: vi.fn(), storage: { from: vi.fn() } }));
+vi.mock("@/integrations/supabase/client.server", () => ({ supabaseAdmin: { ...mocks, rpc: (name: string, args: unknown) => name === 'device_content_bundle' ? mocks.bundle(args) : name === 'device_layout' ? mocks.layout(args) : name === 'device_entitlement' ? mocks.entitlement(args) : mocks.rpc(name, args) } }));
 
 function row(data: unknown) {
   const query = { select: vi.fn(), eq: vi.fn(), is: vi.fn(), maybeSingle: vi.fn().mockResolvedValue({ data }) };
@@ -13,6 +13,26 @@ function row(data: unknown) {
 const deviceId = "a67f4500-b2f4-4049-9a31-5433f14aad57";
 function request(token?: string, fields = {}) {
   return new Request("https://example.test/api/public/devices/status", { method: "POST", headers: { "content-type": "application/json", ...(token ? { authorization: `Bearer ${token}` } : {}) }, body: JSON.stringify({ device_id: deviceId, ...fields }) });
+}
+
+function installBundleMock() {
+  mocks.bundle.mockImplementation(async (args: { p_device: string; p_hash: string }) => {
+    const content = await mocks.rpc('device_content', args);
+    if (content.error) return { error: { message: 'DEVICE_CONTENT_UNAUTHORIZED' } };
+    const entitlement = await mocks.entitlement(args);
+    if (entitlement.error) return { error: entitlement.error };
+    let wall = null;
+    let layout = null;
+    if (entitlement.data.active) {
+      const wallResult = await mocks.rpc('device_wall', args);
+      if (wallResult.error) return { error: wallResult.error };
+      wall = wallResult.data;
+      const layoutResult = await mocks.layout(args);
+      if (layoutResult.error) return { error: layoutResult.error };
+      layout = layoutResult.data;
+    }
+    return { data: { content: content.data, entitlement: entitlement.data, wall, layout, music_settings: null, music_tracks: [] } };
+  });
 }
 
 describe("Device API isolation", () => {
@@ -38,7 +58,12 @@ describe("Device API isolation", () => {
     expect(changed.image_overlay.settings.x).toBe(70); expect(changed.fingerprint).not.toBe(first.fingerprint);
     vi.unstubAllEnvs();
   });
-  beforeEach(() => { vi.resetAllMocks(); mocks.layout.mockResolvedValue({data:null});mocks.entitlement.mockResolvedValue({ data: { version: 1, active: true, revision: 1 } }); });
+  beforeEach(() => {
+    vi.resetAllMocks();
+    mocks.layout.mockResolvedValue({data:null});
+    mocks.entitlement.mockResolvedValue({ data: { version: 1, active: true, revision: 1 } });
+    installBundleMock();
+  });
   it('no longer delivers uploaded background music without a music playlist', async () => {
     vi.stubEnv('VITE_SUPABASE_URL', 'https://storage.example.test');
     mocks.from.mockReturnValue(row({ device_id: deviceId }));
@@ -55,6 +80,42 @@ describe("Device API isolation", () => {
     expect(first.background_music).toBeNull();
     expect(sign).not.toHaveBeenCalled();
     vi.unstubAllEnvs();
+  });
+  it('reads one grouped manifest and signs only its authorized library music', async () => {
+    vi.stubEnv('VITE_SUPABASE_URL', 'https://storage.example.test');
+    mocks.from.mockReturnValue(row({ device_id: deviceId }));
+    mocks.rpc.mockImplementation(async (name: string) => name === 'consume_device_limit' ? { data: true } : name === 'device_record_sync' ? { data: 'now' } : { data: null });
+    mocks.bundle.mockResolvedValue({ data: {
+      content: { screen_id: deviceId, assignment_updated_at: 'now', playlist: null },
+      entitlement: { version: 1, active: true, revision: 1 }, wall: null, layout: null,
+      music_settings: { enabled: true, volume: 35, pause_on_video: true },
+      music_tracks: [{ id: deviceId, name: 'Ambiance', size: 10, path: 'owner/track.mp3' }],
+    } });
+    const sign = vi.fn().mockResolvedValue({ data: { signedUrl: 'https://internal.test/music.mp3' } });
+    mocks.storage.from.mockReturnValue({ createSignedUrl: sign });
+    const response = await handleDeviceRequest(request('a'.repeat(64)), 'content');
+    const result = await response.json();
+    expect(response.status).toBe(200);
+    expect(mocks.bundle).toHaveBeenCalledTimes(1);
+    expect(mocks.rpc).not.toHaveBeenCalledWith('device_content', expect.anything());
+    expect(result.background_music).toMatchObject({ id: deviceId, volume: 35, download_url: 'https://storage.example.test/music.mp3' });
+    expect(result.background_music.path).toBeUndefined();
+    expect(sign).toHaveBeenCalledWith('owner/track.mp3', 3600);
+    vi.unstubAllEnvs();
+  });
+  it('keeps the visual manifest available when more than 200 disabled music tracks exist', async () => {
+    mocks.from.mockReturnValue(row({ device_id: deviceId }));
+    mocks.rpc.mockImplementation(async (name: string) => name === 'consume_device_limit' ? { data: true } : name === 'device_record_sync' ? { data: 'now' } : { data: null });
+    mocks.bundle.mockResolvedValue({ data: {
+      content: { screen_id: deviceId, assignment_updated_at: 'now', playlist: null },
+      entitlement: { version: 1, active: true, revision: 1 }, wall: null, layout: null,
+      music_settings: { enabled: false, volume: 35, pause_on_video: true },
+      music_tracks: Array.from({ length: 201 }, () => ({ id: deviceId, name: 'Ambiance', size: 10, path: 'owner/track.mp3' })),
+    } });
+    const response = await handleDeviceRequest(request('a'.repeat(64)), 'content');
+    expect(response.status).toBe(200);
+    expect((await response.json()).background_music).toBeNull();
+    expect(mocks.storage.from).not.toHaveBeenCalled();
   });
   it("rejects an anonymous device before reading any data", async () => {
     expect((await handleDeviceRequest(request(), "status")).status).toBe(401);
@@ -184,6 +245,7 @@ describe("Device API access from the Android app", () => {
 describe('Display rotation synchronization', () => {
   it('delivers rotation-only changes and changes the fingerprint without signing media', async () => {
     vi.resetAllMocks();
+    installBundleMock();
     mocks.from.mockReturnValue(row({ device_id: deviceId }));
     mocks.layout.mockResolvedValue({ data: null });
     mocks.entitlement.mockResolvedValue({ data: { version: 1, active: true, revision: 1 } });
@@ -208,7 +270,7 @@ describe('Display rotation synchronization', () => {
 });
 
 describe("Video wall device manifests", () => {
-  beforeEach(() => { vi.resetAllMocks(); mocks.layout.mockResolvedValue({data:null});mocks.entitlement.mockResolvedValue({ data: { version: 1, active: true, revision: 1 } }); });
+  beforeEach(() => { vi.resetAllMocks(); mocks.layout.mockResolvedValue({data:null});mocks.entitlement.mockResolvedValue({ data: { version: 1, active: true, revision: 1 } }); installBundleMock(); });
   it("overrides a standard playlist with only the device wall and strips private fields", async () => {
     vi.stubEnv("VITE_SUPABASE_URL", "https://storage.example.test");
     mocks.from.mockReturnValue(row({ device_id: deviceId }));

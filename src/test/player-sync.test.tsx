@@ -1,4 +1,4 @@
-import { cleanup, render, screen } from '@testing-library/react';
+import { act, cleanup, render, screen } from '@testing-library/react';
 import { afterEach, expect, it, vi } from 'vitest';
 import type { Content } from '@/player/protocol';
 
@@ -8,7 +8,7 @@ vi.mock('@/player/platform', () => ({
   readCredentials: async () => ({ device_id: 'a67f4500-b2f4-4049-9a31-5433f14aad57', device_token: 'a'.repeat(64), paired: true }),
   saveCredentials: vi.fn(), subscribeNetwork: async () => () => {}, keepAwake: async () => () => {}, enterPlayerMode: vi.fn(),
 }));
-vi.mock('@/player/cache', () => ({ readContent: async () => null, cachedMedia: async () => new Blob(['image']), downloadContent: mocks.download, commandReceipt: vi.fn(), saveReceipt: vi.fn(), clearMediaCache: vi.fn() }));
+vi.mock('@/player/cache', () => ({ readContent: async () => null, cachedMedia: async () => new Blob(['image']), downloadContent: mocks.download, commandReceipt: vi.fn(), saveReceipt: vi.fn(), clearMediaCache: vi.fn(), musicQueue: () => [] }));
 import { TVPlayer } from '@/player/player';
 
 afterEach(() => { cleanup(); vi.restoreAllMocks(); vi.unstubAllGlobals(); });
@@ -43,7 +43,10 @@ it('keeps playback without re-downloading when the server reports no change', as
   vi.useFakeTimers({ shouldAdvanceTime: true });
   render(<TVPlayer />);
   await screen.findByRole('img', { name: 'Same photo' });
-  await vi.advanceTimersByTimeAsync(16000);
+  const initialContentCalls = mocks.api.mock.calls.filter(([operation]) => operation === 'content').length;
+  await act(async () => { await vi.advanceTimersByTimeAsync(29000); });
+  expect(mocks.api.mock.calls.filter(([operation]) => operation === 'content')).toHaveLength(initialContentCalls);
+  await act(async () => { await vi.advanceTimersByTimeAsync(1000); });
   vi.useRealTimers();
   expect(mocks.api).toHaveBeenCalledWith('content', expect.anything(), { known: 'f'.repeat(64) });
   expect(mocks.download).toHaveBeenCalledTimes(1);

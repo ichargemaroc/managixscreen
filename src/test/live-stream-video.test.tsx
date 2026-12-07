@@ -2,11 +2,12 @@ import { act, cleanup, render } from '@testing-library/react';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { LiveStreamVideo } from '@/components/live-stream-video';
 
-const mock = vi.hoisted(() => ({ handlers: new Map<string, (...args: any[]) => void>(), source: vi.fn(), destroy: vi.fn() }));
+const mock = vi.hoisted(() => ({ handlers: new Map<string, (...args: any[]) => void>(), source: vi.fn(), destroy: vi.fn(), config: vi.fn() }));
 vi.mock('hls.js', () => ({ default: class {
   static isSupported() { return true; }
   static Events = { ERROR: 'error', MANIFEST_PARSED: 'manifest' };
   static ErrorTypes = { NETWORK_ERROR: 'network', MEDIA_ERROR: 'media' };
+  constructor(config: unknown) { mock.config(config); }
   on(event: string, handler: (...args: any[]) => void) { mock.handlers.set(event, handler); }
   loadSource = mock.source;
   attachMedia() {}
@@ -26,6 +27,11 @@ it('loads the cleaned stream and explicitly starts after the HLS manifest', asyn
   expect(mock.source).toHaveBeenCalledWith('https://example.com/live.m3u8');
   await act(async () => { mock.handlers.get('manifest')?.(); });
   expect(HTMLMediaElement.prototype.play).toHaveBeenCalled();
+});
+it('caps live video resolution to the display and bounds buffer memory', async () => {
+  render(<LiveStreamVideo url="https://example.com/live.m3u8" />);
+  await act(async () => {});
+  expect(mock.config).toHaveBeenCalledWith(expect.objectContaining({ capLevelToPlayerSize: true, maxBufferLength: 20, maxBufferSize: 30 * 1024 * 1024 }));
 });
 it('reports an access refusal without retrying indefinitely', async () => {
   const state = vi.fn(); render(<LiveStreamVideo url="https://example.com/live.m3u8" onState={state} />);

@@ -2,7 +2,7 @@
 
 ## Navigateur : /player
 
-Lecteur public séparé de l’administration. « Connecter cet écran » demande une vraie identité au serveur ; le propriétaire réclame son code dans Écrans. Aucun appareil n’est créé automatiquement. Le lecteur conserve son identité, interroge le jumelage toutes les 5 secondes puis envoie sa présence réelle et synchronise toutes les 30 secondes.
+Lecteur public séparé de l’administration. « Connecter cet écran » demande une vraie identité au serveur ; le propriétaire réclame son code dans Écrans. Aucun appareil n’est créé automatiquement. Le lecteur conserve son identité, interroge le jumelage toutes les 5 secondes, puis envoie sa présence et synchronise le contenu toutes les 30 secondes ; les commandes sont lues toutes les 10 secondes.
 
 Images : durée de la playlist, boucle ordonnée. Vidéos HTML5 : MP4 et autres formats selon les codecs du navigateur, actuellement sans son pour permettre l’autoplay. Télécommande : flèches pour le focus, Entrée pour activer, droite pour le média suivant, Espace/MediaPlayPause pour pause. Plein écran et maintien d’éveil dépendent des permissions du navigateur.
 

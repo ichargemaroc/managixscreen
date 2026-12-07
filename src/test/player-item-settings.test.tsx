@@ -4,7 +4,7 @@ import type { Content } from '@/player/protocol';
 import { DEFAULT_ITEM_SCHEDULE } from '@/lib/playlist-item-settings';
 const fixture = vi.hoisted(() => ({ content: null as Content | null }));
 vi.mock('@/player/platform', () => ({ readCredentials: async () => ({ device_id: 'a67f4500-b2f4-4049-9a31-5433f14aad57', device_token: 'a'.repeat(64), paired: true }), saveCredentials: vi.fn(), subscribeNetwork: async () => () => {}, keepAwake: async () => () => {}, enterPlayerMode: vi.fn() }));
-vi.mock('@/player/cache', () => ({ readContent: async () => fixture.content, cachedMedia: async () => new Blob(['image']), commandReceipt: vi.fn(), saveReceipt: vi.fn(), downloadContent: vi.fn(), clearMediaCache: vi.fn() }));
+vi.mock('@/player/cache', () => ({ readContent: async () => fixture.content, cachedMedia: async () => new Blob(['image']), musicQueue: () => [], commandReceipt: vi.fn(), saveReceipt: vi.fn(), downloadContent: vi.fn(), clearMediaCache: vi.fn() }));
 import { TVPlayer } from '@/player/player';
 import { MultiZoneStage } from '@/player/multi-zone-stage';
 afterEach(() => { cleanup(); vi.useRealTimers(); vi.restoreAllMocks(); vi.unstubAllGlobals(); });

@@ -336,3 +336,11 @@
 ## Accueil sur fond clair
 - [x] Remplacer le fond noir de la bannière d'accueil par un gris très clair, texte sombre, boutons bleus et logo multicolore inchangés ; le mode nuit passe en gris foncé.
 - [x] Découper l'image de la TV sur fond transparent et vérifier l'affichage sur ordinateur et téléphone, en mode clair et en mode nuit.
+
+## Capacité de connexion des TV
+- [x] Réunir droits, contenu, mur, composition et musique dans une réponse de manifeste unique, sans changer la validation du jeton ni les règles d'accès ; cas de 201 musiques désactivées protégé.
+- [x] Espacer les contrôles de contenu à 30 secondes et les commandes à 10 secondes, conserver les signaux de présence à 30 secondes ; 496 tests réussis et vraie TV web temporaire jumelée avec manifeste HTTP 200, puis données techniques supprimées.
+
+## Stockage des médias et flux vidéo
+- [x] Mesurer le stockage réel et vérifier tous les usages : 5 fichiers réellement orphelins supprimés via l’API après autorisation, environ 6 Mo récupérés ; 4 autres fichiers conservés, 68 objets restants et aucun orphelin.
+- [x] Conserver la compression obligatoire et le cache hors connexion ; flux HLS adapté à la résolution de la TV, mémoire tampon bornée à 30 Mo, 496 tests réussis. Validation sur Android TV physique non exécutée ici.

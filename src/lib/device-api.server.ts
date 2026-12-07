@@ -5,9 +5,18 @@ import { wallPlaybackSchema } from "@/lib/video-wall";
 import { webpageUrl } from './webpage';
 import { deviceEntitlementSchema } from './billing';
 import { zoneSchema } from './multi-zone';
-import { defaultMusicSettings, MUSIC_MAX_BYTES } from './background-music';
+import { defaultMusicSettings, MUSIC_MAX_BYTES, musicSettingsSchema } from './background-music';
 
 const registration = z.object({ device_name: z.string().trim().max(120).default("Android TV"), device_metadata: z.record(z.string(), z.union([z.string().max(200), z.number(), z.boolean()])).default({}) }).strict();
+const deviceLayoutSchema = z.object({ id: z.string().uuid(), name: z.string(), revision: z.number(), zones: z.array(zoneSchema.extend({ playlist: manifestSchema.shape.playlist })).min(2).max(4) });
+const contentBundleSchema = z.object({
+  content: manifestSchema,
+  entitlement: deviceEntitlementSchema,
+  wall: z.unknown().nullable(),
+  layout: z.unknown().nullable(),
+  music_settings: musicSettingsSchema.nullable(),
+  music_tracks: z.array(z.object({ id: z.string().uuid(), name: z.string(), size: z.number().int().positive().max(MUSIC_MAX_BYTES), path: z.string() })),
+});
 
 // Device routes use bearer tokens, never cookies: allowing any origin lets the Android WebView fall back to fetch.
 export const deviceCorsHeaders = { "Access-Control-Allow-Origin": "*", "Access-Control-Allow-Methods": "POST, OPTIONS", "Access-Control-Allow-Headers": "Content-Type, Authorization", "Access-Control-Max-Age": "86400" };
@@ -61,45 +70,27 @@ export async function handleDeviceRequest(request: Request, operation: "request"
       return reply({ last_seen: data, status: "online" });
     }
     if (operation === "content") {
-      const entitlementResult = await supabaseAdmin.rpc('device_entitlement', { p_device: input.device_id, p_hash: hash });
-      if (entitlementResult.error) return reply({ error: 'Droits indisponibles' }, 503);
-      const entitlement = deviceEntitlementSchema.parse(entitlementResult.data);
-      const { data, error } = await supabaseAdmin.rpc("device_content", { p_device: input.device_id, p_hash: hash });
-      if (error) return reply({ error: "Appareil non autorisé" }, 401);
-      if (!entitlement.active) { const base = manifestSchema.parse(data); return reply({ screen_id: base.screen_id, assignment_updated_at: base.assignment_updated_at, last_sync_at: new Date().toISOString(), server_time: new Date().toISOString(), entitlement, playlist: null, wall: null }); }
-      const { data: wallData, error: wallError } = await supabaseAdmin.rpc("device_wall", { p_device: input.device_id, p_hash: hash });
-      if (wallError) throw new Error("Wall unavailable");
+      // One database round trip returns the same token-scoped manifest inputs previously read separately.
+      const bundleResult = await supabaseAdmin.rpc('device_content_bundle', { p_device: input.device_id, p_hash: hash });
+      if (bundleResult.error) {
+        const unauthorized = bundleResult.error.message?.includes('DEVICE_CONTENT_UNAUTHORIZED') ?? false;
+        return reply({ error: unauthorized ? 'Appareil non autorisé' : 'Droits indisponibles' }, unauthorized ? 401 : 503);
+      }
+      const bundle = contentBundleSchema.parse(bundleResult.data);
+      const { entitlement, content: base } = bundle;
+      if (!entitlement.active) return reply({ screen_id: base.screen_id, assignment_updated_at: base.assignment_updated_at, last_sync_at: new Date().toISOString(), server_time: new Date().toISOString(), entitlement, playlist: null, wall: null });
+      const wallData = bundle.wall;
       const wall = wallData ? wallPlaybackSchema.parse(wallData) : null;
       const wallMedia = wallData ? z.object({ media: manifestMediaSchema.nullable() }).parse(wallData).media : null;
-      const base = manifestSchema.parse(data);
-      const layoutResult = await supabaseAdmin.rpc('device_layout', { p_device: input.device_id, p_hash: hash });
-      if (layoutResult.error) throw new Error('Layout unavailable');
-      const layout = !wall && layoutResult.data ? z.object({ id:z.string().uuid(),name:z.string(),revision:z.number(),zones:z.array(zoneSchema.extend({playlist:manifestSchema.shape.playlist})).min(2).max(4) }).parse(layoutResult.data) : null;
+      const layout = !wall && bundle.layout ? deviceLayoutSchema.parse(bundle.layout) : null;
       // An assigned wall is an explicit playback mode, even when stopped or without media.
       // Media ID, not control revision, keys the offline cache so pause/resume never redownloads.
       const manifest = { ...base, wall, playlist: wall ? wallMedia ? { id: wall.id, name: wall.name, updated_at: wallMedia.type === 'webpage' ? `${wallMedia.id}:${wallMedia.webpage_url ?? ''}:${wallMedia.refresh_minutes}:${wallMedia.webpage_fullscreen}` : wallMedia.id, items: [{ id: wallMedia.id, position: 0, display_duration: wallMedia.duration ?? 10, media: wallMedia }] } : null : layout ? null : base.playlist };
-      // Library tracks form the playlist's music sequence; ownership is re-checked against the screen's playlist owner.
-      // The screen's sound toggle silences the playlist music on that screen only.
-      const sound = await supabaseAdmin.from('screens').select('sound_enabled').eq('id', base.screen_id).maybeSingle();
-      if (sound.error) throw new Error('Music unavailable');
-      const musicPlaylistId = !wall && !layout && sound.data?.sound_enabled !== false ? base.playlist?.id : undefined;
-      let libraryTracks: { id: string; name: string; size: number; path: string }[] = [];
-      let musicSettings: { enabled: boolean; volume: number; pause_on_video: boolean } | null = null;
-      if (musicPlaylistId) {
-        const owner = await supabaseAdmin.from('playlists').select('user_id').eq('id', musicPlaylistId).single();
-        if (owner.error) throw new Error('Music unavailable');
-        const [rows, settings] = await Promise.all([
-          supabaseAdmin.from('playlist_music_tracks').select('position,media!inner(id,name,size,path,type,user_id)').eq('playlist_id', musicPlaylistId).eq('media.user_id', owner.data.user_id).eq('media.type', 'audio').order('position'),
-          supabaseAdmin.from('playlists').select('enabled:music_enabled,volume:music_volume,pause_on_video:music_pause_on_video').eq('id', musicPlaylistId).maybeSingle(),
-        ]);
-        if (rows.error || settings.error) throw new Error('Music unavailable');
-        libraryTracks = rows.data.flatMap(row => row.media && row.media.size > 0 && row.media.size <= MUSIC_MAX_BYTES ? [{ id: row.media.id, name: row.media.name, size: row.media.size, path: row.media.path }] : []);
-        musicSettings = settings.data;
-      }
+      // The bundle re-checks playlist and media ownership; the screen's sound toggle only silences its own music.
       const baseMusic = manifest.background_music;
-      const settingsForTracks = musicSettings ?? (baseMusic ? { enabled: baseMusic.enabled, volume: baseMusic.volume, pause_on_video: baseMusic.pause_on_video } : defaultMusicSettings);
+      const settingsForTracks = bundle.music_settings ?? (baseMusic ? { enabled: baseMusic.enabled, volume: baseMusic.volume, pause_on_video: baseMusic.pause_on_video } : defaultMusicSettings);
       // Only the playlist's music tracks play; legacy uploaded background music is no longer delivered.
-      const musicQueue = settingsForTracks.enabled ? libraryTracks.map(t => ({ ...settingsForTracks, ...t })) : [];
+      const musicQueue = settingsForTracks.enabled ? bundle.music_tracks.slice(0, 200).map(t => ({ ...settingsForTracks, ...t })) : [];
       // Unsigned fingerprint: unchanged assignments skip URL signing and player re-downloads.
       const fingerprint = await hashDeviceToken(JSON.stringify({ manifest, layout, entitlement, musicQueue }));
       const known = contentRequest.parse(parsedBody).known;

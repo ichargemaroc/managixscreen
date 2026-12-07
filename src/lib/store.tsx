@@ -289,7 +289,7 @@ export async function updateScreen(id: string, patch: { name?: string; groupId?:
   }
   const { error } = Object.keys(row).length ? await supabase.from("screens").update(row).eq("id", id) : { error: null };
   if (error) throw error;
-  // Wake the TV within ~5 s instead of waiting for its next periodic check; best effort.
+  // Wake the TV within ~10 s instead of waiting for its next content check; best effort.
   if (patch.playlistId !== undefined || patch.groupId !== undefined || patch.displayRotation !== undefined || patch.soundEnabled !== undefined) void enqueueCommand({ data: { screenId: id, command: "refresh_content" } }).catch(() => {});
 }
 

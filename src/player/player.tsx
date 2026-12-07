@@ -5,7 +5,7 @@ import { parseTicker, tickerBackground, tickerVisible, type Ticker } from '@/lib
 import { Button } from "@/components/ui/button";
 import { cachedMedia, clearMediaCache, commandReceipt, downloadContent, readContent, saveReceipt, saveEntitlement } from "./cache";
 import { installApkUpdate } from "./apk-updater";
-import { contentSchema, unchangedSchema, credentialsSchema, commandsSchema, deviceApi, DeviceApiError, imageDuration, missingMediaAction, nextItem, type Content, type Credentials } from "./protocol";
+import { contentSchema, unchangedSchema, credentialsSchema, commandsSchema, deviceApi, DeviceApiError, imageDuration, missingMediaAction, nextItem, PLAYER_POLL_INTERVALS, type Content, type Credentials } from "./protocol";
 import { enterPlayerMode, keepAwake, readCredentials, saveCredentials, subscribeNetwork } from "./platform";
 import { QRCodeSVG } from "qrcode.react";
 import { pairingUrl } from "@/lib/qr-pairing";
@@ -169,7 +169,7 @@ export function TVPlayer() {
           else if (status.status === "expired") setNow(identity.expires_at);
           return;
         }
-        if (Date.now() - lastBeat.current >= 29000) try {
+        if (Date.now() - lastBeat.current >= PLAYER_POLL_INTERVALS.heartbeat - 1000) try {
           lastBeat.current = Date.now();
           const storage = await readDeviceStorage();
           await deviceApi("heartbeat", identity, { player_version: `${nativePlayer ? 'android-tv' : 'web'}-${playerVersion}`, ...(storage ? { device_info: storage } : {}), playback_status: { state: standbyRef.current ? 'paused' : playback.current, ...(standbyRef.current ? { standby: true } : {}), playlist_id: current.current.content?.playlist?.id ?? null, media_id: displayedMedia.current, ...(webpageError.current && Date.now() - webpageError.current.at < 600000 ? { error: `${WEBPAGE_ERROR_PREFIX}${webpageError.current.code}` } : {}) } });
@@ -187,8 +187,8 @@ export function TVPlayer() {
         setProgress("");
       } finally { busy.current = false; }
     };
-    // Light fingerprint checks every 15 s, heartbeat every 30 s: leaves request capacity for commands and acknowledgements.
-    void tick(); const timer = window.setInterval(() => void tick(), identity.paired ? 15000 : 5000);
+    // Content and heartbeat checks every 30 s; manual refresh and command-driven updates remain immediate.
+    void tick(); const timer = window.setInterval(() => void tick(), identity.paired ? PLAYER_POLL_INTERVALS.content : PLAYER_POLL_INTERVALS.pairing);
     const resume = () => void tick(); window.addEventListener("online", resume);
     return () => { cancelled = true; clearInterval(timer); window.removeEventListener("online", resume); };
   }, [identity, phase, content?.wall?.id, nativePlayer, playerVersion]);
@@ -241,7 +241,7 @@ export function TVPlayer() {
         if (e instanceof DeviceApiError && e.status === 401) { setPositionTest(null); setPhase("revoked"); }
       } finally { commandBusy.current = false; }
     };
-    void poll(); const timer = window.setInterval(() => void poll(), 5000);
+    void poll(); const timer = window.setInterval(() => void poll(), PLAYER_POLL_INTERVALS.commands);
     window.addEventListener("online", poll);
     return () => { cancelled = true; clearInterval(timer); window.removeEventListener("online", poll); };
   }, [identity, phase]);

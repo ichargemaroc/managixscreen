@@ -60,7 +60,7 @@ use the editor.
 - Wall assignment cells use a dedicated screen picker and client-safe assignment rules; the existing transactional RPC remains authoritative and preserves timestamps for unchanged positions, leaving unknown historical dates null.
 - Wall playback crops one globally contain-fitted cached source into physical viewports, uses a persisted server timeline with midpoint clock correction and drift seeking, and retains control state offline; this is best-effort synchronization, not hardware frame lock or server-side transcoding.
 
-- Wall position tests reuse device_commands with server-derived assignment snapshots, expiring sessions and owner-only RPCs; independent five-second player polling must not wait for media downloads, and acknowledgements confirm rendered tests rather than enqueue success.
+- Wall position tests reuse device_commands with server-derived assignment snapshots, expiring sessions and owner-only RPCs; independent player polling must not wait for media downloads, and acknowledgements confirm rendered tests rather than enqueue success.
 - Player D-pad focus and native Back handling live in src/player/tv-navigation.ts; Back closes playback controls before exiting at root without changing cached media or paired identity.
 - Wall media placement uses normalized offsets and a uniform scale persisted by the owner-scoped wall RPC; previews and native playback share wallMediaRect so movement and resizing change actual cropping without distortion.
 - Item menus use stable entry IDs and store actions; explicit duplication reuses media, while ordinary adds prevent duplicates. Cached per-entry schedules use corrected local time in standard/zoned playback, preserving offline rules and permissions.

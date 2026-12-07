@@ -32,7 +32,7 @@ it('applies a synced webpage URL change without requiring a playlist revision ch
   if (!initial || !content.playlist) throw new Error('Missing webpage');
   fireEvent.load(initial);
   fixture.content = { ...content, playlist: { ...content.playlist, items: [{ ...first, display_duration: 60, media: { ...first.media, webpage_url: 'https://example.org/updated' } }] } };
-  await act(async () => { await vi.advanceTimersByTimeAsync(15000); });
+  await act(async () => { await vi.advanceTimersByTimeAsync(30000); });
   await waitFor(() => expect(view.container.querySelector('iframe')).toHaveAttribute('src', 'https://example.org/updated'));
 });
 for (const mode of ['standard', 'zone'] as const) {

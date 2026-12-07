@@ -4,7 +4,7 @@ import { BackgroundMusic } from '@/player/background-music';
 import type { Content } from '@/player/protocol';
 
 const mocks = vi.hoisted(() => ({ cached: vi.fn() }));
-vi.mock('@/player/cache', () => ({ cachedMusic: mocks.cached }));
+vi.mock('@/player/cache', () => ({ cachedMusic: mocks.cached, musicQueue: (value: Content) => value.music_tracks?.length ? value.music_tracks : value.background_music ? [value.background_music] : [] }));
 const id = 'a67f4500-b2f4-4049-9a31-5433f14aad57';
 const content: Content = { screen_id: id, assignment_updated_at: 'now', last_sync_at: 'now', playlist: null, background_music: { id, name: 'Ambiance', size: 12, download_url: 'https://example.test/music.mp3', enabled: true, volume: 35, pause_on_video: true } };
 afterEach(() => { cleanup(); vi.restoreAllMocks(); vi.unstubAllGlobals(); });
