@@ -88,7 +88,7 @@ function ContactPage() {
   );
 }
 
-function FieldBox({ id, label, error, wide, children }: { id: string; label: string; error?: string; wide?: boolean; children: React.ReactNode }) {
+function FieldBox({ id, label, error, wide, children }: { id: string; label: string; error?: string | undefined; wide?: boolean; children: React.ReactNode }) {
   return (
     <div className={`grid gap-2 ${wide ? 'sm:col-span-2' : ''}`}>
       <Label htmlFor={id}>{label}</Label>
