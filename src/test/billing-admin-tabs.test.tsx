@@ -136,6 +136,7 @@ it("splits administration into one tab per sub-category", () => {
     "Paramètres de facturation",
     "Essai gratuit",
     "Demandes de forfait",
+    "Factures",
   ]);
 });
 

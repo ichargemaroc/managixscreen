@@ -27,6 +27,8 @@ import { playlistItemRun } from './playlist-item-actions';
 import { applyPlaylistRunSettings } from './playlist-block-settings';
 import { overlaySettingsSchema, type OverlaySettings } from './screen-overlay';
 import { compressMediaFile } from './media-compression';
+import { issueInvoice, listInvoices, quoteInvoice } from './invoices.functions';
+import type { invoiceIssueInput } from './invoices';
 
 export const publicPricingOptions = queryOptions({ queryKey: ['public-pricing'], queryFn: () => getPublicPricing(), staleTime: 30_000 });
 
@@ -243,6 +245,9 @@ export const planRequestMineOptions = queryOptions({ queryKey: ['plan-request-mi
 export const planRequestsOptions = (page: number) => queryOptions({ queryKey: ['plan-requests', page], queryFn: () => getPlanRequests({ data: { page } }), staleTime: 15_000 });
 export const requestPlan = (data: z.infer<typeof planRequestInputSchema>) => requestBillingPlan({ data });
 export const setPlanRequestState = (id: string, action: 'contacted' | 'declined' | 'activated') => handlePlanRequest({ data: { id, action } });
+export const invoiceListOptions = (page: number, admin = false, requestId?: string) => queryOptions({ queryKey: ['billing-invoices', admin, page, requestId ?? 'all'], queryFn: () => listInvoices({ data: { page, admin, ...(requestId ? { requestId } : {}) } }), staleTime: 15_000 });
+export const invoiceQuoteOptions = (requestId: string, interval: 'month' | 'year') => queryOptions({ queryKey: ['invoice-quote', requestId, interval], queryFn: () => quoteInvoice({ data: { requestId, interval } }), staleTime: 0 });
+export const createInvoice = (data: z.infer<typeof invoiceIssueInput>) => issueInvoice({ data });
 export const setScreenEnabled = (screenId: string, active: boolean) => changeScreenEntitlement({ data: { screenId, active } });
 export const layoutsOptions = queryOptions({ queryKey: ['screen-layouts'], queryFn: () => readLayouts(), staleTime: 15_000 });
 export const saveComposition = (data: z.infer<typeof layoutInput>) => writeLayout({ data });

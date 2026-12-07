@@ -1,10 +1,10 @@
 import { createFileRoute } from '@tanstack/react-router';
 import { useQuery, useQueryClient, useSuspenseQuery } from '@tanstack/react-query';
 import { useState } from 'react';
-import { ArrowLeft, ArrowRight, Users, Monitor, CreditCard, AlertCircle, Plus, Pencil, Shield, Save, Search, TrendingUp, Clock, Gift, Trash2, Settings2, Inbox } from 'lucide-react';
+import { ArrowLeft, ArrowRight, Users, Monitor, CreditCard, AlertCircle, Plus, Pencil, Shield, Save, Search, TrendingUp, Clock, Gift, Trash2, Settings2, Inbox, FileText } from 'lucide-react';
 import { toast } from 'sonner';
 import { billingAdminOptions, billingClientOptions, savePlan, deletePlan, saveBillingConfig, setClientAccess, saveTrialConfig, grantClientAccess, planRequestsOptions, setPlanRequestState } from '@/lib/store';
-import { BILLING_LABELS, PLAN_REQUEST_LABELS, billingDate, billingMoney, minorUnit, type BillingPlan } from '@/lib/billing';
+import { BILLING_LABELS, PLAN_REQUEST_LABELS, billingDate, billingMoney, minorUnit, type BillingPlan, type PlanRequestsAdmin } from '@/lib/billing';
 import { PageHeader } from '@/components/app-shell';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -14,6 +14,7 @@ import { Table, TableHeader, TableRow, TableHead, TableBody, TableCell } from '@
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from '@/components/ui/dialog';
 import { Select, SelectTrigger, SelectValue, SelectContent, SelectItem } from '@/components/ui/select';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { InvoiceHistory, InvoiceRequestDialog } from '@/components/invoices';
 
 export const Route = createFileRoute('/_authenticated/billing-admin')({
   head: () => ({ meta: [{ title: 'Administration des abonnements — ScreenFlow' }, { name: 'description', content: 'Administration réservée des clients, forfaits et droits Screenflow.' }, { property: 'og:title', content: 'Administration des abonnements — ScreenFlow' }, { property: 'og:description', content: 'Gestion sécurisée des forfaits et de la capacité des comptes clients.' }, { property: 'og:type', content: 'website' }, { name: 'twitter:card', content: 'summary_large_image' }] }),
@@ -45,6 +46,7 @@ function BillingAdmin() {
         <TabsTrigger value="settings"><Settings2 className="mr-2 size-4" />Paramètres de facturation</TabsTrigger>
         <TabsTrigger value="trial"><Clock className="mr-2 size-4" />Essai gratuit</TabsTrigger>
         <TabsTrigger value="requests"><Inbox className="mr-2 size-4" />Demandes de forfait</TabsTrigger>
+        <TabsTrigger value="invoices"><FileText className="mr-2 size-4" />Factures</TabsTrigger>
       </TabsList></div>
       <TabsContent value="clients" className="py-6">
         <div className="mb-5 flex flex-wrap items-center justify-between gap-4"><h2 className="text-lg font-semibold">Clients</h2><div className="flex items-center gap-2"><Search className="size-4 text-muted-foreground" /><Input aria-label="Rechercher dans cette page" placeholder="Rechercher dans cette page" value={search} onChange={(e) => setSearch(e.target.value)} /></div></div>
@@ -62,6 +64,7 @@ function BillingAdmin() {
       </TabsContent>
       <TabsContent value="trial" className="py-6"><TrialSettings settings={data.settings} onSave={refresh} /></TabsContent>
       <TabsContent value="requests" className="py-6"><PlanRequests currency={data.settings.currency} /></TabsContent>
+      <TabsContent value="invoices" className="py-6"><InvoiceHistory admin /></TabsContent>
     </Tabs>
     <Dialog open={editing !== null} onOpenChange={(open) => { if (!open) setEditing(null); }}><DialogContent><DialogHeader><DialogTitle>{editing === 'new' ? 'Ajouter un palier' : 'Modifier le forfait'}</DialogTitle><DialogDescription>Les changements du catalogue ne modifient pas les droits déjà attribués.</DialogDescription></DialogHeader>{editing && <PlanEditor key={editing === 'new' ? 'new' : editing.id} plan={editing === 'new' ? null : editing} currency={data.settings.currency} onSave={async () => { await refresh(); setEditing(null); }} />}</DialogContent></Dialog>
     <Dialog open={client !== null} onOpenChange={(open) => { if (!open) setClient(null); }}><DialogContent className="max-h-[90svh] overflow-y-auto sm:max-w-2xl"><DialogHeader><DialogTitle>Compte client</DialogTitle><DialogDescription>Écrans, accès et facturation du compte sélectionné.</DialogDescription></DialogHeader>{client && <ClientDetails key={client} userId={client} plans={data.plans} suspended={data.clients.find((c) => c.user_id === client)?.status === 'suspended'} onChange={refresh} />}</DialogContent></Dialog>
@@ -110,6 +113,7 @@ function PlanRequests({ currency }: { currency: string | null }) {
   const queryClient = useQueryClient();
   const [busy, setBusy] = useState<string | null>(null);
   const [confirming, setConfirming] = useState<{ id: string; action: 'activated' | 'declined' } | null>(null);
+  const [invoicing, setInvoicing] = useState<PlanRequestsAdmin['requests'][number] | null>(null);
   const refresh = async () => { await Promise.all([queryClient.invalidateQueries({ queryKey: ['plan-requests'] }), queryClient.invalidateQueries({ queryKey: ['billing-admin'] }), queryClient.invalidateQueries({ queryKey: ['billing-account'] })]); };
   if (isPending) return <p role="status">Chargement des demandes…</p>;
   if (error || !data) return <p role="alert">Les demandes n’ont pas pu être chargées.</p>;
@@ -120,8 +124,9 @@ function PlanRequests({ currency }: { currency: string | null }) {
     finally { setBusy(null); setConfirming(null); }
   };
   return <div>
+    {invoicing && <InvoiceRequestDialog request={invoicing} onClose={() => setInvoicing(null)} />}
     <div className="mb-5 flex flex-wrap items-center justify-between gap-3"><h2 className="text-lg font-semibold">Demandes de forfait</h2><p className="text-sm text-muted-foreground">{data.pending} en attente · {data.total} au total</p></div>
-    {data.requests.length ? <div className="overflow-x-auto"><Table><TableHeader><TableRow><TableHead>Client</TableHead><TableHead>Forfait demandé</TableHead><TableHead>Message</TableHead><TableHead>État</TableHead><TableHead>Reçue le</TableHead><TableHead /></TableRow></TableHeader><TableBody>{data.requests.map((r) => <TableRow key={r.id}><TableCell><p className="font-medium">{r.full_name || r.org_name || 'Client'}</p><p className="text-xs text-muted-foreground">{r.email ?? 'Adresse non renseignée'}</p></TableCell><TableCell><p className="font-medium">{r.plan_name}</p><p className="text-xs text-muted-foreground">{r.plan_capacity} écrans · {billingMoney(r.plan_amount, currency)}</p></TableCell><TableCell className="max-w-xs"><p className="text-sm">{r.note ?? '—'}</p></TableCell><TableCell>{PLAN_REQUEST_LABELS[r.status]}</TableCell><TableCell>{billingDate(r.created_at)}</TableCell><TableCell><div className="flex flex-wrap gap-2">{r.status === 'pending' && <Button variant="outline" size="sm" disabled={busy === r.id} onClick={() => run(r.id, 'contacted')}>Marquer contacté</Button>}{(r.status === 'pending' || r.status === 'contacted') && <><Button size="sm" disabled={busy === r.id} onClick={() => setConfirming({ id: r.id, action: 'activated' })}>Activer le forfait</Button><Button variant="outline" size="sm" disabled={busy === r.id} onClick={() => setConfirming({ id: r.id, action: 'declined' })}>Refuser</Button></>}{confirming?.id === r.id && <div className="flex flex-wrap items-center gap-2 border-t pt-2 text-sm"><p>{confirming.action === 'activated' ? `Attribuer ${r.plan_name} (${r.plan_capacity} écrans) à ce compte ?` : 'Refuser cette demande ?'}</p><Button size="sm" disabled={busy === r.id} onClick={() => run(r.id, confirming.action)}>Confirmer</Button><Button variant="outline" size="sm" disabled={busy === r.id} onClick={() => setConfirming(null)}>Annuler</Button></div>}</div></TableCell></TableRow>)}</TableBody></Table></div> : <p className="text-sm text-muted-foreground">Aucune demande enregistrée.</p>}
+    {data.requests.length ? <div className="overflow-x-auto"><Table><TableHeader><TableRow><TableHead>Client</TableHead><TableHead>Forfait demandé</TableHead><TableHead>Message</TableHead><TableHead>État</TableHead><TableHead>Reçue le</TableHead><TableHead /></TableRow></TableHeader><TableBody>{data.requests.map((r) => <TableRow key={r.id}><TableCell><p className="font-medium">{r.full_name || r.org_name || 'Client'}</p><p className="text-xs text-muted-foreground">{r.email ?? 'Adresse non renseignée'}</p></TableCell><TableCell><p className="font-medium">{r.plan_name}</p><p className="text-xs text-muted-foreground">{r.plan_capacity} écrans · {billingMoney(r.plan_amount, currency)}</p></TableCell><TableCell className="max-w-xs"><p className="text-sm">{r.note ?? '—'}</p></TableCell><TableCell>{PLAN_REQUEST_LABELS[r.status]}</TableCell><TableCell>{billingDate(r.created_at)}</TableCell><TableCell><div className="flex flex-wrap gap-2">{r.status !== 'declined' && <Button variant="outline" size="sm" disabled={busy === r.id} onClick={() => setInvoicing(r)}><FileText />Facture</Button>}{r.status === 'pending' && <Button variant="outline" size="sm" disabled={busy === r.id} onClick={() => run(r.id, 'contacted')}>Marquer contacté</Button>}{(r.status === 'pending' || r.status === 'contacted') && <><Button size="sm" disabled={busy === r.id} onClick={() => setConfirming({ id: r.id, action: 'activated' })}>Activer le forfait</Button><Button variant="outline" size="sm" disabled={busy === r.id} onClick={() => setConfirming({ id: r.id, action: 'declined' })}>Refuser</Button></>}{confirming?.id === r.id && <div className="flex flex-wrap items-center gap-2 border-t pt-2 text-sm"><p>{confirming.action === 'activated' ? `Attribuer ${r.plan_name} (${r.plan_capacity} écrans) à ce compte ?` : 'Refuser cette demande ?'}</p><Button size="sm" disabled={busy === r.id} onClick={() => run(r.id, confirming.action)}>Confirmer</Button><Button variant="outline" size="sm" disabled={busy === r.id} onClick={() => setConfirming(null)}>Annuler</Button></div>}</div></TableCell></TableRow>)}</TableBody></Table></div> : <p className="text-sm text-muted-foreground">Aucune demande enregistrée.</p>}
     <div className="mt-4 flex items-center justify-end gap-3"><Button variant="outline" size="icon" aria-label="Demandes précédentes" disabled={page === 0} onClick={() => setPage(page - 1)}><ArrowLeft /></Button><span className="text-sm">Page {page + 1} · {data.total} demandes</span><Button variant="outline" size="icon" aria-label="Demandes suivantes" disabled={(page + 1) * 25 >= data.total} onClick={() => setPage(page + 1)}><ArrowRight /></Button></div>
   </div>;
 }

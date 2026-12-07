@@ -45,6 +45,87 @@ export type Database = {
         }
         Relationships: []
       }
+      billing_invoices: {
+        Row: {
+          bank: NonNullable<Json>
+          billing_interval: string
+          client_address: string
+          client_ice: string | null
+          client_name: string
+          currency: string
+          discount_percent: number
+          due_date: string
+          id: string
+          issued_at: string
+          issued_by: string
+          net_amount: number
+          number: string
+          plan_capacity: number
+          plan_name: string
+          request_id: string
+          seller: NonNullable<Json>
+          tax_amount: number
+          tax_rate: number
+          total_amount: number
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          bank: NonNullable<Json>
+          billing_interval: string
+          client_address: string
+          client_ice?: string | null
+          client_name: string
+          currency: string
+          discount_percent?: number
+          due_date: string
+          id?: string
+          issued_at?: string
+          issued_by: string
+          net_amount: number
+          number: string
+          plan_capacity: number
+          plan_name: string
+          request_id: string
+          seller: NonNullable<Json>
+          tax_amount: number
+          tax_rate: number
+          total_amount: number
+          user_id: string
+        }
+        Update: {
+          bank?: NonNullable<Json>
+          billing_interval?: string
+          client_address?: string
+          client_ice?: string | null
+          client_name?: string
+          currency?: string
+          discount_percent?: number
+          due_date?: string
+          id?: string
+          issued_at?: string
+          issued_by?: string
+          net_amount?: number
+          number?: string
+          plan_capacity?: number
+          plan_name?: string
+          request_id?: string
+          seller?: NonNullable<Json>
+          tax_amount?: number
+          tax_rate?: number
+          total_amount?: number
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "billing_invoices_request_id_fkey"
+            columns: ["request_id"]
+            isOneToOne: true
+            referencedRelation: "plan_requests"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       billing_launch_campaign: {
         Row: {
           account_limit: number
@@ -514,6 +595,28 @@ export type Database = {
             referencedColumns: ["id"]
           },
         ]
+      }
+      invoice_numbering: {
+        Row: {
+          id: boolean
+          next_number: number
+          padding: number
+          prefix: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          id?: boolean
+          next_number?: number
+          padding?: number
+          prefix?: string | null
+        }
+        Update: {
+          id?: boolean
+          next_number?: number
+          padding?: number
+          prefix?: string | null
+        }
+        Relationships: []
       }
       media: {
         Row: {
@@ -1750,6 +1853,24 @@ export type Database = {
         Returns: undefined
       }
       billing_check_place: { Args: { p_user: string }; Returns: undefined }
+      billing_invoice_issue: {
+        Args: {
+          p_address: string
+          p_bank: Json
+          p_due: string
+          p_expected: number
+          p_ice: string
+          p_interval: string
+          p_name: string
+          p_request: string
+          p_seller: Json
+        }
+        Returns: Json
+      }
+      billing_invoice_quote: {
+        Args: { p_interval?: string; p_request: string }
+        Returns: Json
+      }
       billing_launch_quote: {
         Args: { p_interval: string; p_plan: string; p_user: string }
         Returns: Json

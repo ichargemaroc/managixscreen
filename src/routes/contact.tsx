@@ -19,6 +19,8 @@ export const Route = createFileRoute('/contact')({
     { name: 'description', content: 'Une question sur Screenflow, un devis ou une démonstration ? Écrivez-nous via le formulaire de contact.' },
     { property: 'og:title', content: 'Contactez Screenflow' },
     { property: 'og:description', content: 'Écrivez-nous : nous vous répondons rapidement.' },
+    { property: 'og:type', content: 'website' },
+    { name: 'twitter:card', content: 'summary_large_image' },
   ] }),
   component: ContactPage,
 });

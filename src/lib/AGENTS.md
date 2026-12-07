@@ -12,3 +12,4 @@
 - Playlist reads use position/id order; copied blocks retain item rules and move as contiguous units so dashboard rows match playback order without rewriting historical splits. Persist block_instance_id to distinguish adjacent duplicates; block schedules update members transactionally and transitions affect only the entrance, preserving source playlists. Snapshot the source playlist transition for inherited entries on insertion; legacy null block transitions resolve against the owner-scoped source in both store and manifest.
 
 - TV-specific playlists carry playlists.screen_id (ON DELETE CASCADE): hidden from shared lists via sharedPlaylists and deleted with their screen, so they never clutter other pickers.
+- Invoice issuance uses an admin-only transactional RPC, stored pricing/identity snapshots and locked numbering; browser-only PDF generation never reprices invoices or records payments.
