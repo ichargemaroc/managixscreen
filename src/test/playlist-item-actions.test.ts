@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { changePlaylistItem, duplicatePlaylistItem, movePlaylistItem, playlistItemRun } from '@/lib/playlist-item-actions';
+import { changePlaylistItem, duplicatePlaylistItem, insertPlaylistItemAt, movePlaylistItem, playlistItemRun } from '@/lib/playlist-item-actions';
 
 describe('playlist item actions', () => {
   const items = [{ mediaId: 'photo-a', duration: 10 }, { mediaId: 'photo-b', duration: 20 }, { mediaId: 'photo-c', duration: 30 }];
@@ -44,5 +44,18 @@ describe('playlist item actions', () => {
     expect(playlistItemRun(next, 2)).toEqual({ start: 2, end: 4 });
     expect(changePlaylistItem(next, 2, 'remove').map(i => i.id)).toEqual(['a', 'b', 'c']);
     expect(changePlaylistItem(next, 2, 'up').map(i => i.id)).toEqual(['copy-1', 'copy-2', 'a', 'b', 'c']);
+  });
+  it('inserts a dropped medium in front of the frame it was dropped on', () => {
+    const rows = [{ id: 'a' }, { id: 'b' }, { id: 'c' }];
+    expect(insertPlaylistItemAt(rows, 1, { id: 'new' }).map(i => i.id)).toEqual(['a', 'new', 'b', 'c']);
+    expect(insertPlaylistItemAt(rows, 3, { id: 'new' }).map(i => i.id)).toEqual(['a', 'b', 'c', 'new']);
+    expect(insertPlaylistItemAt(rows, -1, { id: 'new' }).map(i => i.id)).toEqual(['new', 'a', 'b', 'c']);
+    expect(rows.map(i => i.id)).toEqual(['a', 'b', 'c']);
+  });
+  it('never inserts a medium inside a locked playlist block', () => {
+    const rows: { id: string; blockPlaylistId: string | null }[] = [{ id: 'a', blockPlaylistId: 'p1' }, { id: 'b', blockPlaylistId: 'p1' }];
+    const next = insertPlaylistItemAt(rows, 1, { id: 'new', blockPlaylistId: null });
+    expect(next.map(i => i.id)).toEqual(['new', 'a', 'b']);
+    expect(playlistItemRun(next, 1)).toEqual({ start: 1, end: 3 });
   });
 });

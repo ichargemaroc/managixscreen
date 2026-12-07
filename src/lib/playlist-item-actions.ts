@@ -55,3 +55,14 @@ export function movePlaylistItem<T>(items: readonly T[], from: number, to: numbe
     ? [...items.slice(0, run.start), ...items.slice(run.end, target.end), ...items.slice(run.start, run.end), ...items.slice(target.end)]
     : [...items.slice(0, target.start), ...items.slice(run.start, run.end), ...items.slice(target.start, run.start), ...items.slice(run.end)];
 }
+
+/**
+ * Drops a new medium in front of the frame it was dropped on. A drop landing inside a
+ * locked block is placed before that block instead, so blocks stay contiguous.
+ */
+export function insertPlaylistItemAt<T>(items: readonly T[], index: number, entry: T): T[] {
+  const at = index < 0 ? 0 : index > items.length ? items.length : index;
+  if (at >= items.length) return [...items, entry];
+  const run = playlistItemRun(items, at);
+  return [...items.slice(0, run.start), entry, ...items.slice(run.start)];
+}

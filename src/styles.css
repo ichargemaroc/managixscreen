@@ -213,6 +213,23 @@
 .console-content-tabs [role="tab"][data-state="active"]::after { content: ""; position: absolute; inset: auto 0 0; height: 4px; border-radius: 4px 4px 0 0; background: var(--primary); }
 @media (max-width: 640px) { .console-content-tabs [role="tab"] { padding-inline: 16px; } }
 
+/* Playlist storyboard: a filmstrip of TV frames plus its own media shelf. */
+.storyboard-strip, .storyboard-shelf {
+  display: flex;
+  gap: 12px;
+  overflow-x: auto;
+  padding: 10px 6px 18px;
+  scroll-snap-type: x proximity;
+  scrollbar-width: thin;
+}
+.storyboard-cell { position: relative; flex: 0 0 auto; width: clamp(150px, 21vw, 196px); scroll-snap-align: start; }
+.storyboard-cell > button { text-align: left; }
+.storyboard-cell[data-selected="true"] .storyboard-frame { outline: 2px solid var(--primary); outline-offset: 3px; }
+.storyboard-cell[data-drop="true"] .storyboard-frame { outline: 2px dashed var(--primary); outline-offset: 3px; }
+.storyboard-frame { position: relative; aspect-ratio: 16 / 9; overflow: hidden; }
+.storyboard-shelf > li { flex: 0 0 auto; width: clamp(140px, 19vw, 172px); scroll-snap-align: start; }
+.storyboard-add { flex: 0 0 auto; width: clamp(150px, 21vw, 196px); }
+
 .display-rotation-option { height: 164px; min-width: 0; display: flex; flex-direction: column; gap: 8px; padding: 16px 6px; border-radius: 8px; white-space: normal; background: var(--card); border: 2px solid var(--border); }
 .display-rotation-option.display-rotation-selected { border-color: var(--primary); background: var(--secondary); box-shadow: 0 0 0 1px var(--primary); }
 .display-rotation-icon { width: 64px; height: 64px; display: grid; place-items: center; background: var(--muted); border-radius: 8px; }
