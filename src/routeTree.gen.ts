@@ -13,6 +13,7 @@ import { Route as AuthenticatedRouteRouteImport } from './routes/_authenticated/
 import { Route as AuthRouteImport } from './routes/auth'
 import { Route as CgvRouteImport } from './routes/cgv'
 import { Route as ConfidentialiteRouteImport } from './routes/confidentialite'
+import { Route as ContactRouteImport } from './routes/contact'
 import { Route as InstallationRouteImport } from './routes/installation'
 import { Route as MentionsLegalesRouteImport } from './routes/mentions-legales'
 import { Route as PairRouteImport } from './routes/pair'
@@ -66,6 +67,11 @@ const CgvRoute = CgvRouteImport.update({
 const ConfidentialiteRoute = ConfidentialiteRouteImport.update({
   id: '/confidentialite',
   path: '/confidentialite',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ContactRoute = ContactRouteImport.update({
+  id: '/contact',
+  path: '/contact',
   getParentRoute: () => rootRouteImport,
 } as any)
 const InstallationRoute = InstallationRouteImport.update({
@@ -259,6 +265,7 @@ export interface FileRoutesByFullPath {
   '/auth': typeof AuthRoute
   '/cgv': typeof CgvRoute
   '/confidentialite': typeof ConfidentialiteRoute
+  '/contact': typeof ContactRoute
   '/installation': typeof InstallationRoute
   '/mentions-legales': typeof MentionsLegalesRoute
   '/pair': typeof PairRoute
@@ -298,6 +305,7 @@ export interface FileRoutesByTo {
   '/auth': typeof AuthRoute
   '/cgv': typeof CgvRoute
   '/confidentialite': typeof ConfidentialiteRoute
+  '/contact': typeof ContactRoute
   '/installation': typeof InstallationRoute
   '/mentions-legales': typeof MentionsLegalesRoute
   '/pair': typeof PairRoute
@@ -340,6 +348,7 @@ export interface FileRoutesById {
   '/auth': typeof AuthRoute
   '/cgv': typeof CgvRoute
   '/confidentialite': typeof ConfidentialiteRoute
+  '/contact': typeof ContactRoute
   '/installation': typeof InstallationRoute
   '/mentions-legales': typeof MentionsLegalesRoute
   '/pair': typeof PairRoute
@@ -383,6 +392,7 @@ export interface FileRouteTypes {
     | '/auth'
     | '/cgv'
     | '/confidentialite'
+    | '/contact'
     | '/installation'
     | '/mentions-legales'
     | '/pair'
@@ -422,6 +432,7 @@ export interface FileRouteTypes {
     | '/auth'
     | '/cgv'
     | '/confidentialite'
+    | '/contact'
     | '/installation'
     | '/mentions-legales'
     | '/pair'
@@ -463,6 +474,7 @@ export interface FileRouteTypes {
     | '/auth'
     | '/cgv'
     | '/confidentialite'
+    | '/contact'
     | '/installation'
     | '/mentions-legales'
     | '/pair'
@@ -505,6 +517,7 @@ export interface RootRouteChildren {
   AuthRoute: typeof AuthRoute
   CgvRoute: typeof CgvRoute
   ConfidentialiteRoute: typeof ConfidentialiteRoute
+  ContactRoute: typeof ContactRoute
   InstallationRoute: typeof InstallationRoute
   MentionsLegalesRoute: typeof MentionsLegalesRoute
   PairRoute: typeof PairRoute
@@ -555,6 +568,13 @@ declare module '@tanstack/react-router' {
       path: '/confidentialite'
       fullPath: '/confidentialite'
       preLoaderRoute: typeof ConfidentialiteRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/contact': {
+      id: '/contact'
+      path: '/contact'
+      fullPath: '/contact'
+      preLoaderRoute: typeof ContactRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/installation': {
@@ -861,6 +881,7 @@ const rootRouteChildren: RootRouteChildren = {
   AuthRoute: AuthRoute,
   CgvRoute: CgvRoute,
   ConfidentialiteRoute: ConfidentialiteRoute,
+  ContactRoute: ContactRoute,
   InstallationRoute: InstallationRoute,
   MentionsLegalesRoute: MentionsLegalesRoute,
   PairRoute: PairRoute,

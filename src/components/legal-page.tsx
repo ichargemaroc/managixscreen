@@ -3,7 +3,6 @@ import { Link } from '@tanstack/react-router';
 import { ArrowLeft, Mail } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { ThemeToggle } from '@/components/theme-toggle';
-import { LEGAL_IDENTITY } from '@/lib/legal-identity';
 import logo from '@/assets/screenflow-logo.webp.asset.json';
 
 export function LegalPageShell({ title, updated, children }: { title: string; updated: string; children: ReactNode }) {
@@ -48,7 +47,7 @@ export function LegalFooter() {
           <Link className="text-muted-foreground underline-offset-4 hover:underline" to="/mentions-legales">Mentions légales</Link>
           <Link className="text-muted-foreground underline-offset-4 hover:underline" to="/cgv">CGV</Link>
           <Link className="text-muted-foreground underline-offset-4 hover:underline" to="/confidentialite">Confidentialité</Link>
-          <a className="inline-flex items-center gap-1.5 text-muted-foreground underline-offset-4 hover:underline" href={`mailto:${LEGAL_IDENTITY.email}`}><Mail className="size-4" />Contact</a>
+          <Link className="inline-flex items-center gap-1.5 text-muted-foreground underline-offset-4 hover:underline" to="/contact"><Mail className="size-4" />Contact</Link>
         </nav>
         <span className="text-sm text-muted-foreground">Vos contenus. Tous vos écrans.</span>
       </div>
