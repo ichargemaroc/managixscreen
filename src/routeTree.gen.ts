@@ -43,6 +43,7 @@ import { Route as ApiPublicDevicesContentRouteImport } from './routes/api/public
 import { Route as ApiPublicDevicesHeartbeatRouteImport } from './routes/api/public/devices/heartbeat'
 import { Route as ApiPublicDevicesRequestRouteImport } from './routes/api/public/devices/request'
 import { Route as ApiPublicDevicesStatusRouteImport } from './routes/api/public/devices/status'
+import { Route as ApiPublicJobsTrialRemindersRouteImport } from './routes/api/public/jobs/trial-reminders'
 import { Route as LovableEmailAuthPreviewRouteImport } from './routes/lovable/email/auth/preview'
 import { Route as LovableEmailAuthWebhookRouteImport } from './routes/lovable/email/auth/webhook'
 import { Route as LovableEmailTransactionalPreviewRouteImport } from './routes/lovable/email/transactional/preview'
@@ -224,6 +225,12 @@ const ApiPublicDevicesStatusRoute = ApiPublicDevicesStatusRouteImport.update({
   path: '/api/public/devices/status',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiPublicJobsTrialRemindersRoute =
+  ApiPublicJobsTrialRemindersRouteImport.update({
+    id: '/api/public/jobs/trial-reminders',
+    path: '/api/public/jobs/trial-reminders',
+    getParentRoute: () => rootRouteImport,
+  } as any)
 const LovableEmailAuthPreviewRoute = LovableEmailAuthPreviewRouteImport.update({
   id: '/lovable/email/auth/preview',
   path: '/lovable/email/auth/preview',
@@ -281,6 +288,7 @@ export interface FileRoutesByFullPath {
   '/api/public/devices/heartbeat': typeof ApiPublicDevicesHeartbeatRoute
   '/api/public/devices/request': typeof ApiPublicDevicesRequestRoute
   '/api/public/devices/status': typeof ApiPublicDevicesStatusRoute
+  '/api/public/jobs/trial-reminders': typeof ApiPublicJobsTrialRemindersRoute
   '/lovable/email/auth/preview': typeof LovableEmailAuthPreviewRoute
   '/lovable/email/auth/webhook': typeof LovableEmailAuthWebhookRoute
   '/lovable/email/transactional/preview': typeof LovableEmailTransactionalPreviewRoute
@@ -320,6 +328,7 @@ export interface FileRoutesByTo {
   '/api/public/devices/heartbeat': typeof ApiPublicDevicesHeartbeatRoute
   '/api/public/devices/request': typeof ApiPublicDevicesRequestRoute
   '/api/public/devices/status': typeof ApiPublicDevicesStatusRoute
+  '/api/public/jobs/trial-reminders': typeof ApiPublicJobsTrialRemindersRoute
   '/lovable/email/auth/preview': typeof LovableEmailAuthPreviewRoute
   '/lovable/email/auth/webhook': typeof LovableEmailAuthWebhookRoute
   '/lovable/email/transactional/preview': typeof LovableEmailTransactionalPreviewRoute
@@ -361,6 +370,7 @@ export interface FileRoutesById {
   '/api/public/devices/heartbeat': typeof ApiPublicDevicesHeartbeatRoute
   '/api/public/devices/request': typeof ApiPublicDevicesRequestRoute
   '/api/public/devices/status': typeof ApiPublicDevicesStatusRoute
+  '/api/public/jobs/trial-reminders': typeof ApiPublicJobsTrialRemindersRoute
   '/lovable/email/auth/preview': typeof LovableEmailAuthPreviewRoute
   '/lovable/email/auth/webhook': typeof LovableEmailAuthWebhookRoute
   '/lovable/email/transactional/preview': typeof LovableEmailTransactionalPreviewRoute
@@ -402,6 +412,7 @@ export interface FileRouteTypes {
     | '/api/public/devices/heartbeat'
     | '/api/public/devices/request'
     | '/api/public/devices/status'
+    | '/api/public/jobs/trial-reminders'
     | '/lovable/email/auth/preview'
     | '/lovable/email/auth/webhook'
     | '/lovable/email/transactional/preview'
@@ -441,6 +452,7 @@ export interface FileRouteTypes {
     | '/api/public/devices/heartbeat'
     | '/api/public/devices/request'
     | '/api/public/devices/status'
+    | '/api/public/jobs/trial-reminders'
     | '/lovable/email/auth/preview'
     | '/lovable/email/auth/webhook'
     | '/lovable/email/transactional/preview'
@@ -481,6 +493,7 @@ export interface FileRouteTypes {
     | '/api/public/devices/heartbeat'
     | '/api/public/devices/request'
     | '/api/public/devices/status'
+    | '/api/public/jobs/trial-reminders'
     | '/lovable/email/auth/preview'
     | '/lovable/email/auth/webhook'
     | '/lovable/email/transactional/preview'
@@ -508,6 +521,7 @@ export interface RootRouteChildren {
   ApiPublicDevicesHeartbeatRoute: typeof ApiPublicDevicesHeartbeatRoute
   ApiPublicDevicesRequestRoute: typeof ApiPublicDevicesRequestRoute
   ApiPublicDevicesStatusRoute: typeof ApiPublicDevicesStatusRoute
+  ApiPublicJobsTrialRemindersRoute: typeof ApiPublicJobsTrialRemindersRoute
   LovableEmailAuthPreviewRoute: typeof LovableEmailAuthPreviewRoute
   LovableEmailAuthWebhookRoute: typeof LovableEmailAuthWebhookRoute
   LovableEmailTransactionalPreviewRoute: typeof LovableEmailTransactionalPreviewRoute
@@ -753,6 +767,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiPublicDevicesStatusRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/public/jobs/trial-reminders': {
+      id: '/api/public/jobs/trial-reminders'
+      path: '/api/public/jobs/trial-reminders'
+      fullPath: '/api/public/jobs/trial-reminders'
+      preLoaderRoute: typeof ApiPublicJobsTrialRemindersRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/lovable/email/auth/preview': {
       id: '/lovable/email/auth/preview'
       path: '/lovable/email/auth/preview'
@@ -856,6 +877,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApiPublicDevicesHeartbeatRoute: ApiPublicDevicesHeartbeatRoute,
   ApiPublicDevicesRequestRoute: ApiPublicDevicesRequestRoute,
   ApiPublicDevicesStatusRoute: ApiPublicDevicesStatusRoute,
+  ApiPublicJobsTrialRemindersRoute: ApiPublicJobsTrialRemindersRoute,
   LovableEmailAuthPreviewRoute: LovableEmailAuthPreviewRoute,
   LovableEmailAuthWebhookRoute: LovableEmailAuthWebhookRoute,
   LovableEmailTransactionalPreviewRoute: LovableEmailTransactionalPreviewRoute,
