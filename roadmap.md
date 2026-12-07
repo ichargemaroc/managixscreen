@@ -321,6 +321,10 @@
 ## Catalogue unique
 - [x] Catalogue commun aux comptes et aux tarifs publics, sans modifier les abonnements existants ; cinq forfaits relus après rechargement en session connectée, annuel et mobile contrôlés ; 54 tests réussis. Paiement en ligne toujours non raccordé.
 
+## Médiathèque visuelle
+- [x] Agrandir les vignettes, rendre les noms lisibles et mettre l’import et la sélection en évidence sans changer le stockage ni la diffusion.
+- [x] Vérifier en session connectée quatre fichiers audio : écoute effective, recherche, sélection multiple et menus sur ordinateur et téléphone, sans débordement ni modification des fichiers ; 20 tests réussis, compilation correcte et revue sans défaut retenu.
+
 ## Tableau de bord visuel
 - [x] Présenter les TV sous forme de cartes avec aperçu du dernier contenu signalé, états simples et informations repliables, sans changer la diffusion.
 - [x] Vérifier le tableau de bord connecté sur ordinateur et téléphone : détails, ouverture d’aperçu et accès à la fiche TV ; aucun débordement ni erreur. Tests existants vérifiés.

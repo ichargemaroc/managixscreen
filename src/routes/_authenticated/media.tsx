@@ -2,7 +2,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import { useRef, useState } from "react";
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { Image as ImageIcon, Upload, Trash2, FolderInput, FolderPlus, ListPlus, ListX, X, Check, ChevronLeft, ChevronRight, Music2 } from "lucide-react";
+import { Image as ImageIcon, Upload, Trash2, FolderInput, FolderPlus, ListPlus, ListX, X, Check, ChevronLeft, ChevronRight, Music2, Film, Globe, Search, SquareCheck, Folder, Play } from "lucide-react";
 import { toast } from "sonner";
 import { PageHeader, EmptyState } from "@/components/app-shell";
 import { Button } from "@/components/ui/button";
@@ -29,9 +29,9 @@ export const Route = createFileRoute("/_authenticated/media")({
     { property: "og:type", content: "website" },
     { name: "twitter:card", content: "summary_large_image" },
     { title: "Médiathèque — ScreenFlow" },
-    { name: "description", content: "Importez et organisez vos photos et vidéos." },
+    { name: "description", content: "Organisez vos photos, vidéos, pages web et musiques pour vos écrans ScreenFlow." },
     { property: "og:title", content: "Médiathèque — ScreenFlow" },
-    { property: "og:description", content: "Importez et organisez vos photos et vidéos." },
+    { property: "og:description", content: "Organisez vos photos, vidéos, pages web et musiques pour vos écrans ScreenFlow." },
   ] }),
   component: MediaPage,
 });
@@ -167,8 +167,16 @@ function MediaPage() {
 
   return (
     <div className="mx-auto max-w-7xl">
-      <PageHeader title="Médiathèque" description="Photos, vidéos et musiques compressées automatiquement avant leur import."
-        action={<div className="flex gap-2"><WebpageEditor /><Button onClick={() => input.current?.click()} disabled={uploading}><Upload /> {uploading ? "Compression et import…" : "Importer"}</Button></div>} />
+      <PageHeader title="Médiathèque" description={`${media.length} contenu${media.length > 1 ? 's' : ''} · ${formatBytes(media.reduce((total, m) => total + m.size, 0))}`}
+        action={<div className="flex flex-wrap gap-2"><WebpageEditor />{media.length > 0 && <Button variant="outline" onClick={() => { setManaging(!managing); setSelected([]); }}><SquareCheck />{managing ? 'Terminer' : 'Sélectionner'}</Button>}</div>} />
+      <section aria-label="Import de médias" className="mb-6 flex flex-wrap items-center justify-between gap-4 border-y border-border bg-muted/40 px-4 py-5 sm:px-6"
+        onDragOver={e => e.preventDefault()} onDrop={e => { e.preventDefault(); if (!uploading) void onFiles(e.dataTransfer.files); }}>
+        <div className="flex min-w-0 items-center gap-4">
+          <span className="flex size-12 shrink-0 items-center justify-center rounded-lg bg-secondary text-primary"><Upload className="size-6" aria-hidden /></span>
+          <div className="min-w-0"><h2 className="text-base font-medium">Ajouter des contenus</h2><p className="mt-1 text-sm text-muted-foreground">Photos, vidéos et musique</p></div>
+        </div>
+        <Button className="max-w-full" onClick={() => input.current?.click()} disabled={uploading}><Upload />{uploading ? 'Compression et import…' : 'Importer des fichiers'}</Button>
+      </section>
       <input ref={replaceInput} type="file" accept={replacing?.type === 'video' ? 'video/*,.mp4' : 'image/*'} hidden onChange={(e) => { void onReplace(e.target.files?.[0]); e.target.value = ''; }} />
       <Dialog open={!!moving} onOpenChange={open => { if (!open && !busy) setMoving(null); }}><DialogContent>
         <DialogHeader><DialogTitle>Déplacer vers un dossier</DialogTitle></DialogHeader>
@@ -182,24 +190,25 @@ function MediaPage() {
       <input ref={input} type="file" accept="image/*,video/*,.mp4,.mp3,audio/mpeg" multiple hidden onChange={(e) => { onFiles(e.target.files); e.target.value = ""; }} />
       {media.length === 0 ? (
         <div onDragOver={(e) => e.preventDefault()} onDrop={(e) => { e.preventDefault(); onFiles(e.dataTransfer.files); }}>
-          <EmptyState icon={ImageIcon} title="Bibliothèque vide" text="Glissez vos fichiers ici ou cliquez sur Importer. Formats image, vidéo et MP3 acceptés."
-            action={<Button onClick={() => input.current?.click()}><Upload /> Importer des médias</Button>} />
+          <EmptyState icon={ImageIcon} title="Votre premier contenu" text="Vos photos, vidéos et musiques apparaîtront ici."
+            action={<Button disabled={uploading} onClick={() => input.current?.click()}><Upload /> Importer des médias</Button>} />
         </div>
       ) : (
         <>
-          <div className="mb-6 flex min-w-0 flex-col gap-3 border-b border-border sm:flex-row sm:items-end sm:justify-between sm:gap-6">
+          <div className="mb-5 min-w-0 border-b border-border">
             <Tabs className="min-w-0 overflow-x-auto" value={tab} onValueChange={value => { setTab(value); setPageNumber(1); }}><TabsList className="console-content-tabs" aria-label="Type de média">
-              <TabsTrigger value="all">Tous</TabsTrigger><TabsTrigger value="image">Photos</TabsTrigger><TabsTrigger value="video">Vidéos</TabsTrigger><TabsTrigger value="webpage">Pages Web</TabsTrigger><TabsTrigger value="audio">Musique</TabsTrigger>
+              <TabsTrigger value="all">Tous <span className="ml-2 text-xs tabular-nums">{media.length}</span></TabsTrigger><TabsTrigger className="gap-2" value="image"><ImageIcon className="size-4" />Photos</TabsTrigger><TabsTrigger className="gap-2" value="video"><Film className="size-4" />Vidéos</TabsTrigger><TabsTrigger className="gap-2" value="webpage"><Globe className="size-4" />Pages Web</TabsTrigger><TabsTrigger className="gap-2" value="audio"><Music2 className="size-4" />Musique</TabsTrigger>
             </TabsList></Tabs>
-            <div className="mb-3 flex min-w-0 flex-wrap items-center gap-2">
-              <Input className="h-10 min-w-0 flex-1 sm:w-44" aria-label="Rechercher un média" placeholder="Rechercher…" value={q} onChange={(e) => { setQ(e.target.value); setPageNumber(1); }} />
-              <Select value={folder} onValueChange={v => { setFolder(v); setPageNumber(1); }}><SelectTrigger className="h-10 w-44" aria-label="Dossier"><SelectValue /></SelectTrigger><SelectContent>
+          </div>
+            <div className="mb-5 flex min-w-0 flex-wrap items-center gap-3">
+              <div className="relative min-w-0 basis-full sm:max-w-sm sm:flex-1"><Search className="pointer-events-none absolute left-3 top-3 size-4 text-muted-foreground" aria-hidden /><Input className="h-10 pl-9" aria-label="Rechercher un média" placeholder="Rechercher un contenu…" value={q} onChange={(e) => { setQ(e.target.value); setPageNumber(1); }} /></div>
+              <Select value={folder} onValueChange={v => { setFolder(v); setPageNumber(1); }}><SelectTrigger className="h-10 w-48 min-w-0" aria-label="Dossier"><Folder className="size-4 shrink-0 text-muted-foreground" /><SelectValue /></SelectTrigger><SelectContent>
                 <SelectItem value="all">Tous les dossiers</SelectItem><SelectItem value="none">Sans dossier</SelectItem>
                 {folders.map(f => <SelectItem key={f.id} value={f.id}>{f.name}</SelectItem>)}
               </SelectContent></Select>
               <MediaFilterMenu value={filters} onApply={next => { setFilters(next); setTab('all'); setPageNumber(1); }} />
+              <span className="ml-auto text-sm text-muted-foreground">{list.length} contenu{list.length > 1 ? 's' : ''}</span>
             </div>
-          </div>
           {managing && <div className="mb-4 flex flex-wrap items-center gap-2 border-b border-border pb-4">
             <label className="mr-2 flex items-center gap-2 text-sm"><Checkbox aria-label="Sélectionner tous les médias affichés" checked={pageItems.length > 0 && pageItems.every(m => selected.includes(m.id)) ? true : pageItems.some(m => selected.includes(m.id)) ? 'indeterminate' : false} onCheckedChange={checked => setSelected(ids => checked ? [...new Set([...ids, ...pageItems.map(m => m.id)])] : ids.filter(id => !pageItems.some(m => m.id === id)))} />Sélectionner cette page</label>
             <span className="mr-auto text-sm text-muted-foreground">{selectedMedia.length} sélectionné(s)</span>
@@ -209,19 +218,21 @@ function MediaPage() {
             <Button variant="destructive" size="sm" disabled={busy || !selectedMedia.length} onClick={() => openAction('delete', selectedMedia)}><Trash2 />Supprimer</Button>
             <Button variant="ghost" size="icon" aria-label="Terminer la sélection" title="Terminer la sélection" onClick={() => { setManaging(false); setSelected([]); }}><X /></Button>
           </div>}
-          <div ref={grid} className="grid scroll-mt-24 grid-cols-2 gap-4 md:grid-cols-3 lg:grid-cols-4" onDragOver={(e) => e.preventDefault()} onDrop={(e) => { e.preventDefault(); onFiles(e.dataTransfer.files); }}>
+          <div ref={grid} className="grid scroll-mt-24 grid-cols-1 gap-5 sm:grid-cols-2 xl:grid-cols-3" onDragOver={(e) => e.preventDefault()} onDrop={(e) => { e.preventDefault(); if (!uploading) void onFiles(e.dataTransfer.files); }}>
             {pageItems.map((m) => (
-              <Card key={m.id} className="group overflow-hidden p-0">
+              <Card key={m.id} className={`group gap-0 overflow-hidden p-0 transition-colors hover:border-primary/50 ${managing && selected.includes(m.id) ? 'border-primary ring-1 ring-primary' : ''}`}>
                 <div className="relative">
                 {managing && <div className="absolute left-2 top-2 z-10 flex rounded bg-background p-2 shadow-sm"><Checkbox aria-label={`Sélectionner ${m.name}`} checked={selected.includes(m.id)} onCheckedChange={checked => setSelected(ids => checked ? [...new Set([...ids, m.id])] : ids.filter(id => id !== m.id))} /></div>}
-                <Button variant="ghost" aria-label={`Ouvrir ${m.name}`} className="relative block h-auto aspect-video w-full overflow-hidden rounded-none bg-muted p-0" onClick={() => setPreview(m)}>
-                  {m.type === 'webpage' ? <WebpageThumbnail url={m.url} name={m.name} /> : m.type === 'audio' ? <span className="flex size-full items-center justify-center bg-primary/10 text-primary"><Music2 className="size-10" aria-hidden /></span> : m.type === "image" ? <MediaThumbnail media={m} compact /> : <VideoThumbnail media={m} />}
+                <Button variant="ghost" aria-label={`Ouvrir ${m.name}`} className="relative flex h-auto aspect-video w-full items-center justify-center overflow-hidden rounded-none bg-muted p-0" onClick={() => setPreview(m)}>
+                  {m.type === 'webpage' ? <WebpageThumbnail url={m.url} name={m.name} /> : m.type === 'audio' ? <span className="flex size-full items-center justify-center bg-secondary text-primary"><Music2 className="size-14!" aria-hidden /></span> : m.type === "image" ? <MediaThumbnail media={m} compact /> : <VideoThumbnail media={m} />}
+                  {(m.type === 'video' || m.type === 'audio') && <span className="absolute bottom-3 right-3 flex size-9 items-center justify-center rounded-full bg-background/95 text-foreground"><Play className="size-4" aria-hidden /></span>}
                 </Button>
                 </div>
-                <div className="flex items-start justify-between gap-2 p-3">
+                <div className="flex items-start justify-between gap-2 p-4">
                   <div className="min-w-0">
-                    <p className="truncate text-sm font-medium">{m.name}</p>
-                    <p className="text-xs text-muted-foreground">{m.type === 'webpage' ? `Page Web · ${formatDuration(m.duration)}` : `${m.type === "image" ? "Photo" : m.type === 'audio' ? 'Musique' : "Vidéo"} · ${formatBytes(m.size)}`}{m.type === "video" || (m.type === 'audio' && m.duration) ? ` · ${formatDuration(m.duration)}` : ""}</p>
+                    <p className="line-clamp-2 min-h-10 break-words text-sm font-medium" title={m.name}>{m.name}</p>
+                    <p className="mt-2 text-xs text-muted-foreground">{m.type === 'webpage' ? `Page Web · ${formatDuration(m.duration)}` : `${m.type === "image" ? "Photo" : m.type === 'audio' ? 'Musique' : "Vidéo"} · ${formatBytes(m.size)}`}{m.type === "video" || (m.type === 'audio' && m.duration) ? ` · ${formatDuration(m.duration)}` : ""}</p>
+                    {m.folderId && <p className="mt-2 flex items-center gap-1.5 text-xs text-muted-foreground"><Folder className="size-3 shrink-0" aria-hidden /><span className="truncate">{folders.find(f => f.id === m.folderId)?.name ?? 'Dossier'}</span></p>}
                   </div>
                   <div className="flex shrink-0 flex-col">{m.type === 'webpage' && <WebpageEditor key={`${m.id}:${m.url}`} media={m} />}
                   <MediaActionMenu name={m.name} busy={busy} onAdd={() => openAction('add', [m])} onRemove={() => openAction('remove', [m])} onDelete={() => openAction('delete', [m])} onRename={() => { setRenaming(m); setName(m.name); }} onManage={() => { setManaging(true); setSelected([m.id]); }} onMove={() => { setTarget(m.folderId ?? 'none'); setMoving([m]); }} onReplace={m.type === 'webpage' || m.type === 'audio' ? undefined : () => { setReplacing(m); replaceInput.current?.click(); }} /></div>
