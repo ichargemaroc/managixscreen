@@ -353,5 +353,5 @@
 
 ## Paiement client (virement + facture)
 - [x] Afficher les coordonnées bancaires (banque, titulaire, RIB/IBAN) au client qui demande un forfait
-- [ ] Facture PDF éditée pour le client (numéro, date, TVA, logo) — à valider avec Karim
+- [ ] Facture PDF éditée pour le client (numéro, date, TVA, logo) — TVA de 20 % confirmée par Karim ; tarifs du catalogue actuellement affichés hors taxes. Génération PDF à réaliser.
 - [ ] Relancer le client resté sans preuve de virement
