@@ -11,7 +11,10 @@
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as AuthenticatedRouteRouteImport } from './routes/_authenticated/route'
 import { Route as AuthRouteImport } from './routes/auth'
+import { Route as CgvRouteImport } from './routes/cgv'
+import { Route as ConfidentialiteRouteImport } from './routes/confidentialite'
 import { Route as InstallationRouteImport } from './routes/installation'
+import { Route as MentionsLegalesRouteImport } from './routes/mentions-legales'
 import { Route as PairRouteImport } from './routes/pair'
 import { Route as PlayerRouteImport } from './routes/player'
 import { Route as ResetPasswordRouteImport } from './routes/reset-password'
@@ -51,9 +54,24 @@ const AuthRoute = AuthRouteImport.update({
   path: '/auth',
   getParentRoute: () => rootRouteImport,
 } as any)
+const CgvRoute = CgvRouteImport.update({
+  id: '/cgv',
+  path: '/cgv',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ConfidentialiteRoute = ConfidentialiteRouteImport.update({
+  id: '/confidentialite',
+  path: '/confidentialite',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const InstallationRoute = InstallationRouteImport.update({
   id: '/installation',
   path: '/installation',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const MentionsLegalesRoute = MentionsLegalesRouteImport.update({
+  id: '/mentions-legales',
+  path: '/mentions-legales',
   getParentRoute: () => rootRouteImport,
 } as any)
 const PairRoute = PairRouteImport.update({
@@ -213,7 +231,10 @@ const ApiPublicDevicesCommandsAckRoute =
 export interface FileRoutesByFullPath {
   '/': typeof AuthenticatedIndexRoute
   '/auth': typeof AuthRoute
+  '/cgv': typeof CgvRoute
+  '/confidentialite': typeof ConfidentialiteRoute
   '/installation': typeof InstallationRoute
+  '/mentions-legales': typeof MentionsLegalesRoute
   '/pair': typeof PairRoute
   '/player': typeof PlayerRoute
   '/reset-password': typeof ResetPasswordRoute
@@ -245,7 +266,10 @@ export interface FileRoutesByFullPath {
 }
 export interface FileRoutesByTo {
   '/auth': typeof AuthRoute
+  '/cgv': typeof CgvRoute
+  '/confidentialite': typeof ConfidentialiteRoute
   '/installation': typeof InstallationRoute
+  '/mentions-legales': typeof MentionsLegalesRoute
   '/pair': typeof PairRoute
   '/player': typeof PlayerRoute
   '/reset-password': typeof ResetPasswordRoute
@@ -280,7 +304,10 @@ export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/_authenticated': typeof AuthenticatedRouteRouteWithChildren
   '/auth': typeof AuthRoute
+  '/cgv': typeof CgvRoute
+  '/confidentialite': typeof ConfidentialiteRoute
   '/installation': typeof InstallationRoute
+  '/mentions-legales': typeof MentionsLegalesRoute
   '/pair': typeof PairRoute
   '/player': typeof PlayerRoute
   '/reset-password': typeof ResetPasswordRoute
@@ -316,7 +343,10 @@ export interface FileRouteTypes {
   fullPaths:
     | '/'
     | '/auth'
+    | '/cgv'
+    | '/confidentialite'
     | '/installation'
+    | '/mentions-legales'
     | '/pair'
     | '/player'
     | '/reset-password'
@@ -348,7 +378,10 @@ export interface FileRouteTypes {
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/auth'
+    | '/cgv'
+    | '/confidentialite'
     | '/installation'
+    | '/mentions-legales'
     | '/pair'
     | '/player'
     | '/reset-password'
@@ -382,7 +415,10 @@ export interface FileRouteTypes {
     | '__root__'
     | '/_authenticated'
     | '/auth'
+    | '/cgv'
+    | '/confidentialite'
     | '/installation'
+    | '/mentions-legales'
     | '/pair'
     | '/player'
     | '/reset-password'
@@ -417,7 +453,10 @@ export interface FileRouteTypes {
 export interface RootRouteChildren {
   AuthenticatedRouteRoute: typeof AuthenticatedRouteRouteWithChildren
   AuthRoute: typeof AuthRoute
+  CgvRoute: typeof CgvRoute
+  ConfidentialiteRoute: typeof ConfidentialiteRoute
   InstallationRoute: typeof InstallationRoute
+  MentionsLegalesRoute: typeof MentionsLegalesRoute
   PairRoute: typeof PairRoute
   PlayerRoute: typeof PlayerRoute
   ResetPasswordRoute: typeof ResetPasswordRoute
@@ -450,11 +489,32 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/cgv': {
+      id: '/cgv'
+      path: '/cgv'
+      fullPath: '/cgv'
+      preLoaderRoute: typeof CgvRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/confidentialite': {
+      id: '/confidentialite'
+      path: '/confidentialite'
+      fullPath: '/confidentialite'
+      preLoaderRoute: typeof ConfidentialiteRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/installation': {
       id: '/installation'
       path: '/installation'
       fullPath: '/installation'
       preLoaderRoute: typeof InstallationRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/mentions-legales': {
+      id: '/mentions-legales'
+      path: '/mentions-legales'
+      fullPath: '/mentions-legales'
+      preLoaderRoute: typeof MentionsLegalesRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/pair': {
@@ -717,7 +777,10 @@ const ApiPublicDevicesCommandsRouteWithChildren =
 const rootRouteChildren: RootRouteChildren = {
   AuthenticatedRouteRoute: AuthenticatedRouteRouteWithChildren,
   AuthRoute: AuthRoute,
+  CgvRoute: CgvRoute,
+  ConfidentialiteRoute: ConfidentialiteRoute,
   InstallationRoute: InstallationRoute,
+  MentionsLegalesRoute: MentionsLegalesRoute,
   PairRoute: PairRoute,
   PlayerRoute: PlayerRoute,
   ResetPasswordRoute: ResetPasswordRoute,

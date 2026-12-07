@@ -10,6 +10,7 @@ import { useQuery } from "@tanstack/react-query";
 import { publicPricingOptions } from '@/lib/store';
 import { PricingSection } from '@/components/pricing-section';
 import { WhatsAppButton } from '@/components/whatsapp-button';
+import { LegalFooter } from '@/components/legal-page';
 
 const FEATURES = [
   { icon: Smartphone, title: 'Jumelage simple', detail: 'Code à 6 chiffres ou QR code, groupes d’écrans, rotation d’affichage.' },
@@ -207,7 +208,7 @@ function AuthPage() {
           <Button size="lg" className="mt-6 rounded-full px-7" onClick={() => openAuth('signup')}>Créer mon compte gratuit <ArrowRight /></Button>
         </section>
       </main>
-      <footer className="flex flex-wrap items-center justify-between gap-4 border-t px-6 py-7 sm:px-12"><img src={logoAsset.url} alt="Screenflow" className="welcome-logo h-8 w-auto max-w-28 object-contain" /><span className="text-sm text-muted-foreground">Vos contenus. Tous vos écrans.</span></footer>
+      <LegalFooter />
       <Dialog open={connecting} onOpenChange={setConnecting}>
       <DialogContent className="max-h-[90svh] overflow-y-auto sm:max-w-md">
       <div className="w-full">

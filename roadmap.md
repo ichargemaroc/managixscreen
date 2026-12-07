@@ -344,3 +344,9 @@
 ## Stockage des médias et flux vidéo
 - [x] Mesurer le stockage réel et vérifier tous les usages : 5 fichiers réellement orphelins supprimés via l’API après autorisation, environ 6 Mo récupérés ; 4 autres fichiers conservés, 68 objets restants et aucun orphelin.
 - [x] Conserver la compression obligatoire et le cache hors connexion ; flux HLS adapté à la résolution de la TV, mémoire tampon bornée à 30 Mo, 496 tests réussis. Validation sur Android TV physique non exécutée ici.
+
+## Pages légales avant commercialisation
+- [x] Ajouter les pages publiques Mentions légales, Conditions générales de vente et Politique de confidentialité, avec un pied de page commun relié depuis l’accueil, les tarifs et l’installation.
+- [x] Reprendre les tarifs du catalogue publié dans les CGV (aucun montant codé en dur) et vérifier le rendu sur ordinateur et téléphone ; 496 tests réussis, compilation correcte.
+- [ ] Remplacer les champs entre crochets de src/lib/legal-identity.ts par la raison sociale, l’adresse du siège, le RC, l’IF et l’ICE dès que le responsable légal les communique.
+- [ ] Faire relire les trois pages par un conseiller juridique avant de les rendre opposables.

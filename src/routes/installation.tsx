@@ -3,6 +3,7 @@ import { ArrowLeft, ArrowRight, Download, KeyRound, ListVideo } from 'lucide-rea
 import { Button } from '@/components/ui/button';
 import { ThemeToggle } from '@/components/theme-toggle';
 import { WhatsAppButton } from '@/components/whatsapp-button';
+import { LegalFooter } from '@/components/legal-page';
 import logo from '@/assets/screenflow-logo.webp.asset.json';
 
 export const Route = createFileRoute('/installation')({
@@ -49,6 +50,7 @@ function InstallationPage() {
           <Button size="lg" variant="secondary" className="rounded-full px-7" asChild><Link to="/tarifs">Voir les tarifs</Link></Button>
         </div>
       </main>
+      <LegalFooter />
       <WhatsAppButton />
     </div>
   );
