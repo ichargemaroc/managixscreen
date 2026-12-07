@@ -43,6 +43,9 @@ import { Route as ApiPublicDevicesContentRouteImport } from './routes/api/public
 import { Route as ApiPublicDevicesHeartbeatRouteImport } from './routes/api/public/devices/heartbeat'
 import { Route as ApiPublicDevicesRequestRouteImport } from './routes/api/public/devices/request'
 import { Route as ApiPublicDevicesStatusRouteImport } from './routes/api/public/devices/status'
+import { Route as LovableEmailAuthPreviewRouteImport } from './routes/lovable/email/auth/preview'
+import { Route as LovableEmailAuthWebhookRouteImport } from './routes/lovable/email/auth/webhook'
+import { Route as LovableEmailTransactionalPreviewRouteImport } from './routes/lovable/email/transactional/preview'
 import { Route as ApiPublicDevicesCommandsAckRouteImport } from './routes/api/public/devices/commands/ack'
 
 const AuthenticatedRouteRoute = AuthenticatedRouteRouteImport.update({
@@ -221,6 +224,22 @@ const ApiPublicDevicesStatusRoute = ApiPublicDevicesStatusRouteImport.update({
   path: '/api/public/devices/status',
   getParentRoute: () => rootRouteImport,
 } as any)
+const LovableEmailAuthPreviewRoute = LovableEmailAuthPreviewRouteImport.update({
+  id: '/lovable/email/auth/preview',
+  path: '/lovable/email/auth/preview',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const LovableEmailAuthWebhookRoute = LovableEmailAuthWebhookRouteImport.update({
+  id: '/lovable/email/auth/webhook',
+  path: '/lovable/email/auth/webhook',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const LovableEmailTransactionalPreviewRoute =
+  LovableEmailTransactionalPreviewRouteImport.update({
+    id: '/lovable/email/transactional/preview',
+    path: '/lovable/email/transactional/preview',
+    getParentRoute: () => rootRouteImport,
+  } as any)
 const ApiPublicDevicesCommandsAckRoute =
   ApiPublicDevicesCommandsAckRouteImport.update({
     id: '/ack',
@@ -262,6 +281,9 @@ export interface FileRoutesByFullPath {
   '/api/public/devices/heartbeat': typeof ApiPublicDevicesHeartbeatRoute
   '/api/public/devices/request': typeof ApiPublicDevicesRequestRoute
   '/api/public/devices/status': typeof ApiPublicDevicesStatusRoute
+  '/lovable/email/auth/preview': typeof LovableEmailAuthPreviewRoute
+  '/lovable/email/auth/webhook': typeof LovableEmailAuthWebhookRoute
+  '/lovable/email/transactional/preview': typeof LovableEmailTransactionalPreviewRoute
   '/api/public/devices/commands/ack': typeof ApiPublicDevicesCommandsAckRoute
 }
 export interface FileRoutesByTo {
@@ -298,6 +320,9 @@ export interface FileRoutesByTo {
   '/api/public/devices/heartbeat': typeof ApiPublicDevicesHeartbeatRoute
   '/api/public/devices/request': typeof ApiPublicDevicesRequestRoute
   '/api/public/devices/status': typeof ApiPublicDevicesStatusRoute
+  '/lovable/email/auth/preview': typeof LovableEmailAuthPreviewRoute
+  '/lovable/email/auth/webhook': typeof LovableEmailAuthWebhookRoute
+  '/lovable/email/transactional/preview': typeof LovableEmailTransactionalPreviewRoute
   '/api/public/devices/commands/ack': typeof ApiPublicDevicesCommandsAckRoute
 }
 export interface FileRoutesById {
@@ -336,6 +361,9 @@ export interface FileRoutesById {
   '/api/public/devices/heartbeat': typeof ApiPublicDevicesHeartbeatRoute
   '/api/public/devices/request': typeof ApiPublicDevicesRequestRoute
   '/api/public/devices/status': typeof ApiPublicDevicesStatusRoute
+  '/lovable/email/auth/preview': typeof LovableEmailAuthPreviewRoute
+  '/lovable/email/auth/webhook': typeof LovableEmailAuthWebhookRoute
+  '/lovable/email/transactional/preview': typeof LovableEmailTransactionalPreviewRoute
   '/api/public/devices/commands/ack': typeof ApiPublicDevicesCommandsAckRoute
 }
 export interface FileRouteTypes {
@@ -374,6 +402,9 @@ export interface FileRouteTypes {
     | '/api/public/devices/heartbeat'
     | '/api/public/devices/request'
     | '/api/public/devices/status'
+    | '/lovable/email/auth/preview'
+    | '/lovable/email/auth/webhook'
+    | '/lovable/email/transactional/preview'
     | '/api/public/devices/commands/ack'
   fileRoutesByTo: FileRoutesByTo
   to:
@@ -410,6 +441,9 @@ export interface FileRouteTypes {
     | '/api/public/devices/heartbeat'
     | '/api/public/devices/request'
     | '/api/public/devices/status'
+    | '/lovable/email/auth/preview'
+    | '/lovable/email/auth/webhook'
+    | '/lovable/email/transactional/preview'
     | '/api/public/devices/commands/ack'
   id:
     | '__root__'
@@ -447,6 +481,9 @@ export interface FileRouteTypes {
     | '/api/public/devices/heartbeat'
     | '/api/public/devices/request'
     | '/api/public/devices/status'
+    | '/lovable/email/auth/preview'
+    | '/lovable/email/auth/webhook'
+    | '/lovable/email/transactional/preview'
     | '/api/public/devices/commands/ack'
   fileRoutesById: FileRoutesById
 }
@@ -471,6 +508,9 @@ export interface RootRouteChildren {
   ApiPublicDevicesHeartbeatRoute: typeof ApiPublicDevicesHeartbeatRoute
   ApiPublicDevicesRequestRoute: typeof ApiPublicDevicesRequestRoute
   ApiPublicDevicesStatusRoute: typeof ApiPublicDevicesStatusRoute
+  LovableEmailAuthPreviewRoute: typeof LovableEmailAuthPreviewRoute
+  LovableEmailAuthWebhookRoute: typeof LovableEmailAuthWebhookRoute
+  LovableEmailTransactionalPreviewRoute: typeof LovableEmailTransactionalPreviewRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -713,6 +753,27 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiPublicDevicesStatusRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/lovable/email/auth/preview': {
+      id: '/lovable/email/auth/preview'
+      path: '/lovable/email/auth/preview'
+      fullPath: '/lovable/email/auth/preview'
+      preLoaderRoute: typeof LovableEmailAuthPreviewRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/lovable/email/auth/webhook': {
+      id: '/lovable/email/auth/webhook'
+      path: '/lovable/email/auth/webhook'
+      fullPath: '/lovable/email/auth/webhook'
+      preLoaderRoute: typeof LovableEmailAuthWebhookRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/lovable/email/transactional/preview': {
+      id: '/lovable/email/transactional/preview'
+      path: '/lovable/email/transactional/preview'
+      fullPath: '/lovable/email/transactional/preview'
+      preLoaderRoute: typeof LovableEmailTransactionalPreviewRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/public/devices/commands/ack': {
       id: '/api/public/devices/commands/ack'
       path: '/ack'
@@ -795,6 +856,9 @@ const rootRouteChildren: RootRouteChildren = {
   ApiPublicDevicesHeartbeatRoute: ApiPublicDevicesHeartbeatRoute,
   ApiPublicDevicesRequestRoute: ApiPublicDevicesRequestRoute,
   ApiPublicDevicesStatusRoute: ApiPublicDevicesStatusRoute,
+  LovableEmailAuthPreviewRoute: LovableEmailAuthPreviewRoute,
+  LovableEmailAuthWebhookRoute: LovableEmailAuthWebhookRoute,
+  LovableEmailTransactionalPreviewRoute: LovableEmailTransactionalPreviewRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
