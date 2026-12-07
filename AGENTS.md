@@ -72,5 +72,5 @@ use the editor.
 - Library filters use existing metadata before pagination; unsupported orientation/tags stay disabled to avoid extra downloads or invented metadata.
 - Use one published-plan catalog, ignoring legacy metadata; preserve existing subscription prices and rights. Founder slots are reserved transactionally on eligible signup, and service-only quotes apply monthly discounts without charging; the discount period starts at paid monthly activation.
 - Public pricing reads use an anon-scoped server function and store query options; the landing and tariff page share PricingSection to keep amounts and terms consistent.
-- Player/library web iframes keep origin only when cross-origin (opaque origins blank CORS module scripts).
-- Device API returns 401 only for a definitively missing/revoked credential or DEVICE_CONTENT_UNAUTHORIZED; backend/query errors return 503 because players erase pairing on 401.
+- Web iframes keep origin only cross-origin (opaque origins break CORS scripts).
+- Device API: 401 only for missing/revoked credentials; backend errors 503 (players unpair on 401).
