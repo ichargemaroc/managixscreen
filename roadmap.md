@@ -321,6 +321,10 @@
 ## Catalogue unique
 - [x] Catalogue commun aux comptes et aux tarifs publics, sans modifier les abonnements existants ; cinq forfaits relus après rechargement en session connectée, annuel et mobile contrôlés ; 54 tests réussis. Paiement en ligne toujours non raccordé.
 
+## Accueil public plus clair
+- [x] Mettre ScreenFlow et ses usages en évidence, alléger les fonctionnalités et conserver le catalogue tarifaire et les formulaires existants.
+- [x] Vérifier sur ordinateur et téléphone l’image chargée, les fonctionnalités repliables, les tarifs mensuels/annuels et l’ouverture de l’inscription/connexion ; section suivante visible à 703 px sur téléphone, aucun débordement ni erreur, 49 tests réussis, compilation correcte et revue sans défaut retenu.
+
 ## Médiathèque visuelle
 - [x] Agrandir les vignettes, rendre les noms lisibles et mettre l’import et la sélection en évidence sans changer le stockage ni la diffusion.
 - [x] Vérifier en session connectée quatre fichiers audio : écoute effective, recherche, sélection multiple et menus sur ordinateur et téléphone, sans débordement ni modification des fichiers ; 20 tests réussis, compilation correcte et revue sans défaut retenu.

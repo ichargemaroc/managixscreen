@@ -20,8 +20,8 @@ const FEATURES = [
   { icon: Columns2, title: 'Multi-zones', detail: 'Écran scindé en plusieurs zones avec un contenu dans chacune.' },
   { icon: Grid2X2, title: 'Murs d’images', detail: 'Une même image répartie sur plusieurs TV, avec test de position.' },
   { icon: Plug, title: 'Intégrations', detail: 'Designs Canva publiés, météo locale et publications Instagram.' },
-  { icon: Activity, title: 'Supervision', detail: 'État en ligne, contenu en cours et version du player pour chaque TV.' },
-  { icon: WifiOff, title: 'Lecture hors ligne', detail: 'Les contenus et la musique continuent même sans Internet.' },
+  { icon: Activity, title: 'Supervision', detail: 'État de connexion, dernier contenu signalé et version du player pour chaque TV.' },
+  { icon: WifiOff, title: 'Lecture hors ligne', detail: 'Les fichiers déjà téléchargés continuent sans Internet. Les pages web et flux en direct nécessitent une connexion.' },
   { icon: Users, title: 'Gestion d’équipe', detail: 'Invitez des collaborateurs et validez leurs modifications.' },
 ] as const;
 
@@ -53,8 +53,6 @@ export const Route = createFileRoute("/auth")({
     { name: "description", content: "Pilotez vos TV Android à distance : playlists, programmation, multi-zones, murs d’images. Essai gratuit 14 jours, tarifs par nombre d’écrans." },
     { property: "og:title", content: "ScreenFlow — Vos contenus sur grand écran" },
     { property: "og:description", content: "Vos contenus, vos écrans, un seul espace ScreenFlow." },
-    { property: 'og:image', content: heroAsset.url },
-    { name: 'twitter:image', content: heroAsset.url },
   ] }),
   component: AuthPage,
 });
@@ -141,6 +139,7 @@ function AuthPage() {
       <header className="welcome-header">
         <img src={logoAsset.url} alt="Screenflow" className="welcome-logo h-10 w-auto max-w-32 shrink-0 object-contain" />
         <nav aria-label="Navigation de l’accueil" className="welcome-nav">
+          <Button variant="ghost" asChild><a href="#usages">Vos usages</a></Button>
           <Button variant="ghost" asChild><a href="#fonctionnalites">Fonctionnalités</a></Button>
           <Button variant="ghost" asChild><Link to="/tarifs">Tarifs</Link></Button>
           <Button variant="ghost" asChild><a href="#questions">Questions fréquentes</a></Button>
@@ -154,27 +153,42 @@ function AuthPage() {
         <section id="screenflow" className="google-tv-welcome">
           <img src={heroAsset.url} alt="Télévision Screenflow présentant des paysages, de l’architecture et des images colorées" className="google-tv-welcome-image" fetchPriority="high" />
           <div className="google-tv-welcome-copy">
-            <h1 className="google-tv-welcome-title"><img src={markAsset.url} alt="" />Screenflow</h1>
-            <p className="google-tv-welcome-tagline">L’affichage dynamique pilotable à distance<br />pour toutes vos TV Android.</p>
+            <h1 className="google-tv-welcome-title"><img src={markAsset.url} alt="" />ScreenFlow</h1>
+            <p className="google-tv-welcome-tagline">Vos contenus. Tous vos écrans.</p>
+            <p className="welcome-hero-description">Menus, promotions, messages d’accueil :<br className="sm:hidden" /> pilotez vos TV Android à distance.</p>
             <div className="mt-6 flex flex-wrap justify-center gap-3">
               <Button size="lg" className="rounded-full px-7" onClick={() => openAuth('signup')}>Essai gratuit {pricing?.trial_days ?? 14} jours <ArrowRight /></Button>
-              <Button size="lg" variant="outline" className="rounded-full px-7" asChild><a href="#tarifs">Voir les tarifs</a></Button>
+              <Button size="lg" variant="secondary" className="rounded-full px-7" asChild><a href="#tarifs">Voir les tarifs</a></Button>
+            </div>
+            <p className="welcome-hero-note">Sans carte bancaire · {pricing ? `Jusqu’à ${pricing.trial_capacity} écrans pendant l’essai` : 'Sans engagement pendant l’essai'}</p>
+          </div>
+        </section>
+        <section id="usages" className="scroll-mt-6 border-b border-border bg-background px-6 py-10 sm:px-12 sm:py-14">
+          <div className="mx-auto max-w-6xl">
+            <p className="text-sm font-medium text-primary">UN ÉCRAN, LE BON MESSAGE</p>
+            <h2 className="mt-3 text-3xl font-medium">Dans chaque lieu, quelque chose à montrer.</h2>
+            <div className="mt-8 grid gap-8 md:grid-cols-3">
+              {[
+                { title: 'Restaurants & cafés', detail: 'Menus du jour, carte des boissons et offres du moment.', icon: ListVideo },
+                { title: 'Boutiques & commerces', detail: 'Collections, promotions et produits à mettre en lumière.', icon: Image },
+                { title: 'Hôtels & espaces d’accueil', detail: 'Messages de bienvenue, informations et événements.', icon: Monitor },
+              ].map(({ title, detail, icon: Icon }) => <div key={title} className="border-l-2 border-primary/30 pl-5"><Icon className="mb-4 size-6 text-primary" aria-hidden /><h3 className="text-lg font-medium">{title}</h3><p className="mt-2 text-sm leading-relaxed text-muted-foreground">{detail}</p></div>)}
             </div>
           </div>
         </section>
-        <section className="bg-background px-6 py-16 sm:px-12">
+        <section className="bg-background px-6 py-14 sm:px-12 sm:py-16">
           <div className="mx-auto max-w-5xl">
-            <h2 className="text-center text-3xl font-medium">Opérationnel en 3 étapes</h2>
-            <ol className="mt-10 grid gap-6 md:grid-cols-3">
-              {[['1', 'Installez le player', 'Installez Screenflow Player sur votre TV Android, Google TV ou ouvrez-le dans un navigateur.'], ['2', 'Jumelez l’écran', 'Saisissez le code affiché sur la TV ou scannez son QR code depuis votre espace.'], ['3', 'Diffusez', 'Créez vos playlists et affectez-les à vos TV ou groupes : la mise à jour arrive en quelques secondes.']].map(([n, t, d]) => <li key={n} className="rounded-2xl border bg-card p-6"><span className="flex size-10 items-center justify-center rounded-full bg-accent font-medium text-accent-foreground">{n}</span><h3 className="mt-4 text-lg font-medium">{t}</h3><p className="mt-2 text-sm text-muted-foreground">{d}</p></li>)}
+            <h2 className="text-center text-3xl font-medium">De votre ordinateur à la TV, en 3 étapes.</h2>
+            <ol className="mt-10 grid gap-8 md:grid-cols-3">
+              {[['1', 'Installez ScreenFlow Player', 'Sur votre TV Android, Google TV ou dans un navigateur.'], ['2', 'Associez votre écran', 'Un code à 6 chiffres ou un QR code relie votre TV à votre espace.'], ['3', 'Choisissez quoi diffuser', 'Ajoutez vos contenus, composez une playlist et affectez-la à vos écrans.']].map(([n, t, d]) => <li key={n} className="border-t border-border pt-5"><span className="text-3xl font-medium text-primary">{n?.padStart(2, '0')}</span><h3 className="mt-4 text-lg font-medium">{t}</h3><p className="mt-2 text-sm leading-relaxed text-muted-foreground">{d}</p></li>)}
             </ol>
           </div>
         </section>
         <section id="fonctionnalites" className="bg-muted px-6 py-16 sm:px-12">
           <div className="mx-auto max-w-6xl">
-            <h2 className="text-center text-3xl font-medium">Tout pour gérer votre réseau d’écrans</h2>
-            <div className="mt-10 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
-              {FEATURES.map(({ icon: Icon, title, detail }) => <div key={title} className="rounded-2xl bg-card p-6"><Icon className="mb-4 size-7 text-primary" strokeWidth={1.5} /><h3 className="font-medium">{title}</h3><p className="mt-2 text-sm leading-relaxed text-muted-foreground">{detail}</p></div>)}
+            <div className="flex flex-wrap items-end justify-between gap-5"><div><p className="mb-3 text-sm font-medium text-primary">VOTRE ESPACE SCREENFLOW</p><h2 className="text-3xl font-medium">Préparer. Diffuser. Garder un œil.</h2></div><Button variant="outline" onClick={() => openAuth('signup')}>Découvrir mon espace <ArrowRight /></Button></div>
+            <div className="mt-10 grid gap-x-10 sm:grid-cols-2 lg:grid-cols-3">
+              {FEATURES.map(({ icon: Icon, title, detail }) => <details key={title} className="welcome-feature border-t border-border py-5"><summary className="flex cursor-pointer items-center gap-3 font-medium"><Icon className="size-5 shrink-0 text-primary" strokeWidth={1.5} aria-hidden /><span className="flex-1">{title}</span><span className="welcome-feature-indicator text-primary" aria-hidden>+</span></summary><p className="mt-3 pl-8 text-sm leading-relaxed text-muted-foreground">{detail}</p></details>)}
             </div>
             <p className="mt-8 text-center text-sm text-muted-foreground">Compatible Android TV, Google TV et navigateur web. Les TV Samsung (Tizen) et LG (webOS) ne sont pas prises en charge : utilisez un boîtier Android TV en HDMI.</p>
           </div>
