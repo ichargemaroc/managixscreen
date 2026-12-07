@@ -352,6 +352,6 @@
 - [ ] Faire relire les trois pages par un conseiller juridique avant de les rendre opposables.
 
 ## Paiement client (virement + facture)
-- [ ] Afficher les coordonnées bancaires (banque, titulaire, RIB/IBAN) au client qui demande un forfait — attend le RIB de Karim
+- [x] Afficher les coordonnées bancaires (banque, titulaire, RIB/IBAN) au client qui demande un forfait
 - [ ] Facture PDF éditée pour le client (numéro, date, TVA, logo) — à valider avec Karim
 - [ ] Relancer le client resté sans preuve de virement
