@@ -1,0 +1,1 @@
+- Templates are French (lang="fr"), sender name ScreenFlow: the owner requires French customer emails.

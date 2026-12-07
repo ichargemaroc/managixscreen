@@ -75,4 +75,3 @@ use the editor.
 - Web iframes keep origin only cross-origin (opaque origins break CORS scripts).
 - Device API: 401 only for missing/revoked credentials; backend errors 503 (players unpair on 401).
 
-- Email templates (auth and app) are written in French with lang="fr" and sender name ScreenFlow; owner requires French customer emails.
