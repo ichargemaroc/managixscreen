@@ -421,6 +421,13 @@
       "when": 1796663068022,
       "tag": "0059_billing_invoices",
       "breakpoints": true
+    },
+    {
+      "idx": 60,
+      "version": "7",
+      "when": 1796776471869,
+      "tag": "0060_ticker_named_target",
+      "breakpoints": true
     }
   ]
 }

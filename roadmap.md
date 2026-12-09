@@ -1,3 +1,7 @@
+## API bandeau — ciblage Managix
+- [x] Ajouter playlist_name facultatif, résolution atomique strictement limitée aux droits de la clé, réponses 400/401/404/409 et no-store ; fonction historique conservée pour les versions publiées.
+- [x] Actualiser le panneau API et les guides Managix ; 30 tests réussis, transactions et API réelle vérifiées, changements relus dans les paramètres en session connectée et exemples inspectés. Portée actuelle : une playlist par clé, donc ambiguïté autorisée impossible ; réponse 409 couverte au niveau HTTP. Données de test supprimées, revue sans défaut retenu.
+
 ## Lecture M3U8
 - [x] Corriger les liens copiés avec caractères invisibles, démarrer explicitement la vidéo et borner l’attente ; 37 tests réussis, aperçu connecté et surface du lecteur HLS vérifiés avec vidéo 1920 px et temps avançant, sans modifier les médias du compte.
 - [ ] Diffusion du flux TV5 enregistré : le diffuseur retourne HTTP 403 et limite l’origine ; une adresse autorisée est nécessaire. Validation Android physique : nouvel APK et TV indisponibles ici.

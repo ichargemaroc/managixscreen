@@ -2053,6 +2053,15 @@ export type Database = {
         Args: { p_config: Json; p_id: string; p_members: Json }
         Returns: string
       }
+      set_playlist_ticker_target: {
+        Args: {
+          p_enabled: boolean
+          p_hash: string
+          p_playlist_name?: string
+          p_text: string
+        }
+        Returns: Json
+      }
       set_playlist_ticker_text: {
         Args: { p_enabled: boolean; p_hash: string; p_text: string }
         Returns: boolean
