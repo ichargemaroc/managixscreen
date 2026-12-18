@@ -1,7 +1,7 @@
 import { act, cleanup, render, screen } from '@testing-library/react';
 import { afterEach, beforeAll, expect, it, vi } from 'vitest';
 import { TVPlayer } from '@/player/player';
-import { mayAttempt, OFFLINE_PROBE_MS } from '@/player/protocol';
+import { DeviceApiError, mayAttempt, OFFLINE_PROBE_MS } from '@/player/protocol';
 
 const identity = vi.hoisted(() => ({ device_id: 'a67f4500-b2f4-4049-9a31-5433f14aad57', device_token: 'a'.repeat(64), pairing_code: '123456', expires_at: 1, paired: true }));
 const mocks = vi.hoisted(() => ({ api: vi.fn(), save: vi.fn(), read: vi.fn(), clear: vi.fn() }));
@@ -9,7 +9,7 @@ vi.mock('@/player/platform', () => ({
   readCredentials: mocks.read, saveCredentials: mocks.save,
   subscribeNetwork: async () => () => {}, keepAwake: async () => () => {}, enterPlayerMode: vi.fn(),
 }));
-vi.mock('@/player/cache', () => ({ readContent: async () => null, downloadContent: vi.fn(), clearMediaCache: mocks.clear, cachedMedia: vi.fn(), commandReceipt: vi.fn(), saveReceipt: vi.fn(), saveEntitlement: vi.fn() }));
+vi.mock('@/player/cache', () => ({ readContent: async () => null, downloadContent: vi.fn(), clearMediaCache: mocks.clear, cachedMedia: vi.fn(), commandReceipt: vi.fn(), saveReceipt: vi.fn(), saveEntitlement: vi.fn(), musicQueue: () => [] }));
 vi.mock('@/player/device-storage', () => ({ readDeviceStorage: async () => null }));
 vi.mock('@/player/protocol', async original => ({ ...await original<typeof import('@/player/protocol')>(), deviceApi: mocks.api }));
 // The player loads this module at start; loading it first keeps the start inside the simulated clock.
@@ -17,6 +17,30 @@ beforeAll(async () => { await import('@capacitor/core'); });
 afterEach(() => { cleanup(); vi.clearAllMocks(); vi.restoreAllMocks(); vi.useRealTimers(); });
 
 const operations = () => mocks.api.mock.calls.map(([operation]) => operation as string);
+
+it.each(['content', 'heartbeat'] as const)('preserves pairing after a 503 from %s and resumes server synchronization', async failedOperation => {
+  vi.useFakeTimers();
+  vi.spyOn(navigator, 'onLine', 'get').mockReturnValue(true);
+  mocks.read.mockResolvedValue(identity);
+  let unavailable = true;
+  mocks.api.mockImplementation(async (operation: string) => {
+    if (operation === failedOperation && unavailable) throw new DeviceApiError(503);
+    if (operation === 'content') return { screen_id: identity.device_id, assignment_updated_at: 'now', last_sync_at: 'now', playlist: null };
+    return operation === 'commands' ? { commands: [] } : {};
+  });
+  render(<TVPlayer />);
+  await act(async () => { await vi.advanceTimersByTimeAsync(100); });
+  expect(operations()).toContain(failedOperation);
+  expect(mocks.save).not.toHaveBeenCalled();
+  expect(mocks.clear).not.toHaveBeenCalled();
+  unavailable = false;
+  const attempts = operations().filter(operation => operation === failedOperation).length;
+  await act(async () => { await vi.advanceTimersByTimeAsync(31000); });
+  expect(operations().filter(operation => operation === failedOperation).length).toBeGreaterThan(attempts);
+  expect(mocks.save).not.toHaveBeenCalled();
+  expect(mocks.clear).not.toHaveBeenCalled();
+  expect(operations()).not.toContain('request');
+});
 
 it('slows attempts while the device reports no network but never stops them', () => {
   const probe = { current: 1000 };

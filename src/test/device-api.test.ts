@@ -18,7 +18,7 @@ function request(token?: string, fields = {}) {
 function installBundleMock() {
   mocks.bundle.mockImplementation(async (args: { p_device: string; p_hash: string }) => {
     const content = await mocks.rpc('device_content', args);
-    if (content.error) return { error: { message: 'DEVICE_CONTENT_UNAUTHORIZED' } };
+    if (content.error) return { error: content.error };
     const entitlement = await mocks.entitlement(args);
     if (entitlement.error) return { error: entitlement.error };
     let wall = null;
@@ -154,10 +154,29 @@ describe("Device API isolation", () => {
   });
   it("does not produce content URLs or synchronization when pairing authorization fails", async () => {
     mocks.from.mockReturnValue(row({ device_id: deviceId }));
-    mocks.rpc.mockResolvedValueOnce({ data: true }).mockResolvedValueOnce({ error: { message: "Unauthorized" } });
+    mocks.rpc.mockResolvedValueOnce({ data: true });
+    mocks.bundle.mockResolvedValueOnce({ error: { message: 'DEVICE_CONTENT_UNAUTHORIZED' } });
     expect((await handleDeviceRequest(request("a".repeat(64)), "content")).status).toBe(401);
     expect(mocks.storage.from).not.toHaveBeenCalled();
-    expect(mocks.rpc).toHaveBeenCalledTimes(2);
+    expect(mocks.rpc).toHaveBeenCalledTimes(1);
+    expect(mocks.bundle).toHaveBeenCalledTimes(1);
+  });
+  it('returns a temporary failure for an error inside device_content, without signing or syncing', async () => {
+    mocks.from.mockReturnValue(row({ device_id: deviceId }));
+    mocks.rpc.mockResolvedValueOnce({ data: true }).mockResolvedValueOnce({ error: { message: 'Database temporarily unavailable', code: '57014' } });
+    const response = await handleDeviceRequest(request('a'.repeat(64)), 'content');
+    expect(response.status).toBe(503);
+    expect(response.headers.get('cache-control')).toBe('no-store');
+    expect(mocks.storage.from).not.toHaveBeenCalled();
+    expect(mocks.rpc).not.toHaveBeenCalledWith('device_record_sync', expect.anything());
+  });
+  it.each(['status', 'heartbeat', 'content', 'commands'] as const)('does not report credential lookup outages as revocation on %s', async operation => {
+    const query = row(null);
+    query.maybeSingle.mockResolvedValue({ data: null, error: { message: 'Temporary lookup outage' } });
+    mocks.from.mockReturnValue(query);
+    expect((await handleDeviceRequest(request('a'.repeat(64)), operation)).status).toBe(503);
+    expect(mocks.bundle).not.toHaveBeenCalled();
+    expect(mocks.rpc).not.toHaveBeenCalled();
   });
   it("returns ordered media metadata and temporary URLs without exposing paths", async () => {
     vi.stubEnv("VITE_SUPABASE_URL", "https://storage.example.test");

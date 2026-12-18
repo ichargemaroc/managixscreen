@@ -1,3 +1,7 @@
+## Jumelage pendant les pannes serveur
+- [x] Réserver la révocation à une association réellement invalide ; laisser les erreurs de contenu temporaires conserver le jumelage, sans changer les droits ni la diffusion.
+- [x] Fonction appliquée vérifiée avec une TV temporaire autorisée puis révoquée, données annulées ; 37 tests ciblés réussis. Lecteur navigateur : panne 503, reprise et redémarrage avec la même identité, sans nouvel enrôlement. Validation sur TV physique indisponible ici.
+
 ## API bandeau — ciblage Managix
 - [x] Ajouter playlist_name facultatif, résolution atomique strictement limitée aux droits de la clé, réponses 400/401/404/409 et no-store ; fonction historique conservée pour les versions publiées.
 - [x] Actualiser le panneau API et les guides Managix ; 30 tests réussis, transactions et API réelle vérifiées, changements relus dans les paramètres en session connectée et exemples inspectés. Portée actuelle : une playlist par clé, donc ambiguïté autorisée impossible ; réponse 409 couverte au niveau HTTP. Données de test supprimées, revue sans défaut retenu.

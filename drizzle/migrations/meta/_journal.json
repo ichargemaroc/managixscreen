@@ -428,6 +428,13 @@
       "when": 1796776471869,
       "tag": "0060_ticker_named_target",
       "breakpoints": true
+    },
+    {
+      "idx": 61,
+      "version": "7",
+      "when": 1797619274758,
+      "tag": "0061_preserve_pairing_on_content_outages",
+      "breakpoints": true
     }
   ]
 }
