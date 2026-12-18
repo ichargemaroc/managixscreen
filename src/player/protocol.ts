@@ -28,6 +28,18 @@ export function overlayItem(content: Content): Item | null { return content.imag
 export function contentItems(content: Content): Item[] { const overlay = overlayItem(content); return [...(content.playlist?.items ?? []), ...(content.layout?.zones.flatMap(z => z.playlist?.items ?? []) ?? []), ...(overlay ? [overlay] : [])]; }
 export const commandsSchema = z.object({ server_time: z.string().optional(), commands: z.array(z.object({ id: z.string().uuid(), command: z.enum(["refresh_content", "reload_playlist", "restart_player", "clear_cache", "position_test", "stop_position_test", "update_apk"]), expires_at: z.string(), payload: z.unknown().optional() })) });
 export const PLAYER_POLL_INTERVALS = Object.freeze({ content: 30000, commands: 10000, heartbeat: 30000, pairing: 5000 });
+export const BOOT_RETRY_MS = 15000;
+export const OFFLINE_PROBE_MS = 30000;
+/**
+ * Android WebViews can keep navigator.onLine false after a reboot or when Wi-Fi returns.
+ * The flag therefore only slows attempts down to one probe per 30 s; it never stops reconnection.
+ */
+export function mayAttempt(lastProbe: { current: number }, online = navigator.onLine, now = Date.now()) {
+  if (online) return true;
+  if (now - lastProbe.current < OFFLINE_PROBE_MS) return false;
+  lastProbe.current = now;
+  return true;
+}
 // Uploaded media IDs are immutable; editing order/duration must not redownload large videos.
 export function cacheKey(_content: Content, item: Item) { return `media:${item.media.id}:${item.media.type}:${item.media.size}`; }
 export function legacyCacheKey(content: Content, item: Item) { return `${content.playlist?.id}:${content.playlist?.updated_at}:${item.media.id}`; }

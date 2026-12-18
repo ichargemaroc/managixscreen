@@ -13,3 +13,4 @@
 
 - Library MP3s are media type 'audio' (never playlist_items); playlists reference them via playlist_music_tracks, devices get an ordered music_tracks queue and background_music stays the first track for older players.
 - Live TV (.m3u8 HLS) entries stay webpage media but play through LiveStreamVideo (lazy hls.js) in players and previews, never in a WebView, because WebViews cannot decode HLS.
+- Reconnection never depends on a human or on navigator.onLine: the offline flag only slows attempts to one probe per 30 s, presence heartbeats run in their own loop apart from media downloads, and a failed identity read at boot retries by itself without ever enrolling again.

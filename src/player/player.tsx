@@ -5,7 +5,7 @@ import { parseTicker, tickerBackground, tickerVisible, type Ticker } from '@/lib
 import { Button } from "@/components/ui/button";
 import { cachedMedia, clearMediaCache, commandReceipt, downloadContent, readContent, saveReceipt, saveEntitlement } from "./cache";
 import { installApkUpdate } from "./apk-updater";
-import { contentSchema, unchangedSchema, credentialsSchema, commandsSchema, deviceApi, DeviceApiError, imageDuration, missingMediaAction, nextItem, PLAYER_POLL_INTERVALS, type Content, type Credentials } from "./protocol";
+import { contentSchema, unchangedSchema, credentialsSchema, commandsSchema, deviceApi, DeviceApiError, imageDuration, missingMediaAction, nextItem, PLAYER_POLL_INTERVALS, BOOT_RETRY_MS, mayAttempt, type Content, type Credentials } from "./protocol";
 import { enterPlayerMode, keepAwake, readCredentials, saveCredentials, subscribeNetwork } from "./platform";
 import { QRCodeSVG } from "qrcode.react";
 import { pairingUrl } from "@/lib/qr-pairing";
@@ -69,6 +69,8 @@ export function TVPlayer() {
   const current = useRef({ identity, content, index, paused }); current.current = { identity, content, index, paused };
   const busy = useRef(false);
   const lastBeat = useRef(0);
+  const [startedAt] = useState(() => Date.now());
+  const syncProbe = useRef(startedAt); const beatProbe = useRef(startedAt); const commandProbe = useRef(startedAt);
   // Consecutive missing local media: skip each one, stop only when the whole playlist is unavailable offline.
   const missingStreak = useRef(0);
   const playback = useRef<"idle" | "playing" | "paused" | "buffering" | "error">("idle");
@@ -95,8 +97,9 @@ export function TVPlayer() {
   };
 
   useEffect(() => {
-    let active = true; let stopNetwork: (() => void) | undefined; let stopAwake: (() => void) | undefined;
-    void (async () => {
+    let active = true; let stopNetwork: (() => void) | undefined; let stopAwake: (() => void) | undefined; let retry: number | undefined;
+    // An unattended TV has nobody to press Retry: a storage that is slow right after a reboot is read again on its own.
+    const boot = async () => {
       try {
         // A failed identity read blocks enrollment; only the media cache may fall back.
         const { Capacitor } = await import('@capacitor/core');
@@ -105,12 +108,13 @@ export function TVPlayer() {
         const stored = await Promise.race([readCredentials(), new Promise<never>((_, reject) => setTimeout(() => reject(vaultError("VAULT_TIMEOUT")), 20000))]);
         const cached = stored?.paired ? await timeout(readContent(), null) : null;
         if (!active) return;
-        setNativePlayer(Capacitor.isNativePlatform()); setNow(Date.now()); setIdentity(stored); setContent(cached); setPhase(stored?.paired ? cached?.entitlement?.active === false ? 'disabled' : "playing" : stored ? "pairing" : "ready");
+        setNativePlayer(Capacitor.isNativePlatform()); setNow(Date.now()); setError(""); setIdentity(stored); setContent(cached); setPhase(stored?.paired ? cached?.entitlement?.active === false ? 'disabled' : "playing" : stored ? "pairing" : "ready");
         void subscribeNetwork(setOnline).then((stop) => { if (active) stopNetwork = stop; else stop(); }).catch(() => {}); void keepAwake().then((stop) => { if (active) stopAwake = stop; else stop(); }).catch(() => {});
         void navigator.storage?.persist?.();
-      } catch (e) { if (active) { setError(vaultErrorMessage(e)); setPhase("storage-error"); } }
-    })();
-    return () => { active = false; stopNetwork?.(); stopAwake?.(); };
+      } catch (e) { if (active) { setError(vaultErrorMessage(e)); setPhase("storage-error"); retry = window.setTimeout(() => void boot(), BOOT_RETRY_MS); } }
+    };
+    void boot();
+    return () => { active = false; clearTimeout(retry); stopNetwork?.(); stopAwake?.(); };
   }, []);
 
   const connect = async () => {
@@ -154,7 +158,7 @@ export function TVPlayer() {
     let cancelled = false;
     let lastExpiredCheck = 0;
     const tick = async () => {
-      if (busy.current || !navigator.onLine) return;
+      if (busy.current || !mayAttempt(syncProbe)) return;
       busy.current = true;
       try {
         if (!identity.paired) {
@@ -169,15 +173,7 @@ export function TVPlayer() {
           else if (status.status === "expired") setNow(identity.expires_at);
           return;
         }
-        if (Date.now() - lastBeat.current >= PLAYER_POLL_INTERVALS.heartbeat - 1000) try {
-          lastBeat.current = Date.now();
-          const storage = await readDeviceStorage();
-          await deviceApi("heartbeat", identity, { player_version: `${nativePlayer ? 'android-tv' : 'web'}-${playerVersion}`, ...(storage ? { device_info: storage } : {}), playback_status: { state: standbyRef.current ? 'paused' : playback.current, ...(standbyRef.current ? { standby: true } : {}), playlist_id: current.current.content?.playlist?.id ?? null, media_id: displayedMedia.current, ...(webpageError.current && Date.now() - webpageError.current.at < 600000 ? { error: `${WEBPAGE_ERROR_PREFIX}${webpageError.current.code}` } : {}) } });
-        } catch (e) {
-          // A telemetry outage must not prevent fetching an updated assigned playlist.
-          if (e instanceof DeviceApiError && e.status === 401) throw e;
-        }
-        try { await sync(identity); } catch (e) { if (e instanceof DeviceApiError && e.status === 401) throw e; setProgress(""); setError(syncFailureMessage(e)); }
+        try { await sync(identity); setOnline(true); } catch (e) { if (e instanceof DeviceApiError && e.status === 401) throw e; setProgress(""); setError(syncFailureMessage(e)); }
 
       } catch (e) {
         if (e instanceof DeviceApiError && e.status === 401) {
@@ -189,9 +185,33 @@ export function TVPlayer() {
     };
     // Content and heartbeat checks every 30 s; manual refresh and command-driven updates remain immediate.
     void tick(); const timer = window.setInterval(() => void tick(), identity.paired ? PLAYER_POLL_INTERVALS.content : PLAYER_POLL_INTERVALS.pairing);
-    const resume = () => void tick(); window.addEventListener("online", resume);
-    return () => { cancelled = true; clearInterval(timer); window.removeEventListener("online", resume); };
-  }, [identity, phase, content?.wall?.id, nativePlayer, playerVersion]);
+    const resume = () => void tick(); const wake = () => { if (document.visibilityState === "visible") void tick(); };
+    window.addEventListener("online", resume); document.addEventListener("visibilitychange", wake);
+    return () => { cancelled = true; clearInterval(timer); window.removeEventListener("online", resume); document.removeEventListener("visibilitychange", wake); };
+  }, [identity, phase, content?.wall?.id, online]);
+
+  // Presence has its own loop: a long media download or a failed synchronization must not make a connected TV look offline.
+  const revoked = phase === "revoked";
+  useEffect(() => {
+    if (!identity?.paired || revoked) return;
+    let beating = false;
+    const beat = async () => {
+      if (beating || Date.now() - lastBeat.current < PLAYER_POLL_INTERVALS.heartbeat - 1000 || !mayAttempt(beatProbe)) return;
+      beating = true; lastBeat.current = Date.now();
+      try {
+        const storage = await readDeviceStorage();
+        await deviceApi("heartbeat", identity, { player_version: `${nativePlayer ? 'android-tv' : 'web'}-${playerVersion}`, ...(storage ? { device_info: storage } : {}), playback_status: { state: standbyRef.current ? 'paused' : playback.current, ...(standbyRef.current ? { standby: true } : {}), playlist_id: current.current.content?.playlist?.id ?? null, media_id: displayedMedia.current, ...(webpageError.current && Date.now() - webpageError.current.at < 600000 ? { error: `${WEBPAGE_ERROR_PREFIX}${webpageError.current.code}` } : {}) } });
+        setOnline(true);
+      } catch {
+        // Retry at the next trigger; a revoked access is confirmed by the content check, which alone erases the pairing.
+        lastBeat.current = 0;
+      } finally { beating = false; }
+    };
+    void beat(); const timer = window.setInterval(() => void beat(), PLAYER_POLL_INTERVALS.heartbeat);
+    const resume = () => void beat(); const wake = () => { if (document.visibilityState === "visible") void beat(); };
+    window.addEventListener("online", resume); document.addEventListener("visibilitychange", wake);
+    return () => { clearInterval(timer); window.removeEventListener("online", resume); document.removeEventListener("visibilitychange", wake); };
+  }, [identity, revoked, nativePlayer, playerVersion, online]);
 
   // Independent of media downloads: position commands must also reach a player without content.
   useEffect(() => {
@@ -199,7 +219,7 @@ export function TVPlayer() {
     let cancelled = false;
     let retryAfter = 0;
     const poll = async () => {
-      if (commandBusy.current || !navigator.onLine || Date.now() < retryAfter) return;
+      if (commandBusy.current || Date.now() < retryAfter || !mayAttempt(commandProbe)) return;
       commandBusy.current = true;
       try {
         const sent = Date.now();
@@ -244,7 +264,7 @@ export function TVPlayer() {
     void poll(); const timer = window.setInterval(() => void poll(), PLAYER_POLL_INTERVALS.commands);
     window.addEventListener("online", poll);
     return () => { cancelled = true; clearInterval(timer); window.removeEventListener("online", poll); };
-  }, [identity, phase]);
+  }, [identity, phase, online]);
   useEffect(() => {
     if (!positionTest) return;
     const timer = setTimeout(() => setPositionTest(null), Math.max(0, positionTest.deadline - Date.now()));
