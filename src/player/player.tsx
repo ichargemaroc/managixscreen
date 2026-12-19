@@ -72,6 +72,8 @@ export function TVPlayer() {
   const [startedAt] = useState(() => Date.now());
   const syncProbe = useRef(startedAt); const beatProbe = useRef(startedAt); const commandProbe = useRef(startedAt);
   const expiredCheck = useRef({ id: '', at: 0 });
+  // Back-off lives in a ref: a network change restarts the command loop and must not cancel it.
+  const commandRetryAfter = useRef(0);
   // Consecutive missing local media: skip each one, stop only when the whole playlist is unavailable offline.
   const missingStreak = useRef(0);
   const playback = useRef<"idle" | "playing" | "paused" | "buffering" | "error">("idle");
@@ -219,9 +221,8 @@ export function TVPlayer() {
   useEffect(() => {
     if (!identity?.paired || phase === "revoked" || phase === 'disabled') return;
     let cancelled = false;
-    let retryAfter = 0;
     const poll = async () => {
-      if (commandBusy.current || Date.now() < retryAfter || !mayAttempt(commandProbe)) return;
+      if (commandBusy.current || Date.now() < commandRetryAfter.current || !mayAttempt(commandProbe)) return;
       commandBusy.current = true;
       try {
         const sent = Date.now();
@@ -259,7 +260,7 @@ export function TVPlayer() {
           await deviceApi("commands/ack", identity, { command_id: command.id, status: receipt.status, ...(receipt.error ? { error: receipt.error } : {}) });
         }
       } catch (e) {
-        if (e instanceof DeviceApiError && e.status === 429) retryAfter = Date.now() + 60000;
+        if (e instanceof DeviceApiError && e.status === 429) commandRetryAfter.current = Date.now() + 60000;
         if (e instanceof DeviceApiError && e.status === 401) { setPositionTest(null); setPhase("revoked"); }
       } finally { commandBusy.current = false; }
     };

@@ -4,10 +4,10 @@ import { TVPlayer } from '@/player/player';
 import { DeviceApiError, mayAttempt, OFFLINE_PROBE_MS } from '@/player/protocol';
 
 const identity = vi.hoisted(() => ({ device_id: 'a67f4500-b2f4-4049-9a31-5433f14aad57', device_token: 'a'.repeat(64), pairing_code: '123456', expires_at: 1, paired: true }));
-const mocks = vi.hoisted(() => ({ api: vi.fn(), save: vi.fn(), read: vi.fn(), clear: vi.fn() }));
+const mocks = vi.hoisted(() => ({ api: vi.fn(), save: vi.fn(), read: vi.fn(), clear: vi.fn(), network: (_online: boolean) => {} }));
 vi.mock('@/player/platform', () => ({
   readCredentials: mocks.read, saveCredentials: mocks.save,
-  subscribeNetwork: async () => () => {}, keepAwake: async () => () => {}, enterPlayerMode: vi.fn(),
+  subscribeNetwork: async (listener: (online: boolean) => void) => { mocks.network = listener; return () => {}; }, keepAwake: async () => () => {}, enterPlayerMode: vi.fn(),
 }));
 vi.mock('@/player/cache', () => ({ readContent: async () => null, downloadContent: vi.fn(), clearMediaCache: mocks.clear, cachedMedia: vi.fn(), commandReceipt: vi.fn(), saveReceipt: vi.fn(), saveEntitlement: vi.fn(), musicQueue: () => [] }));
 vi.mock('@/player/device-storage', () => ({ readDeviceStorage: async () => null }));
@@ -92,4 +92,24 @@ it('reads the saved pairing again by itself after a failed start, without enroll
   expect(operations()).toContain('heartbeat');
   expect(operations()).not.toContain('request');
   expect(mocks.save).not.toHaveBeenCalled();
+});
+
+it('keeps the one-minute pause after the server limits commands, even when the network state flips', async () => {
+  vi.useFakeTimers();
+  vi.spyOn(navigator, 'onLine', 'get').mockReturnValue(true);
+  mocks.read.mockResolvedValue(identity);
+  mocks.api.mockImplementation(async (operation: string) => {
+    if (operation === 'commands') throw new DeviceApiError(429);
+    if (operation === 'content') return { screen_id: identity.device_id, assignment_updated_at: 'now', last_sync_at: 'now', playlist: null };
+    return {};
+  });
+  const polls = () => operations().filter(operation => operation === 'commands').length;
+  render(<TVPlayer />);
+  await act(async () => { await vi.advanceTimersByTimeAsync(100); });
+  expect(polls()).toBe(1);
+  await act(async () => { mocks.network(false); await vi.advanceTimersByTimeAsync(1000); });
+  await act(async () => { mocks.network(true); await vi.advanceTimersByTimeAsync(20000); });
+  expect(polls()).toBe(1);
+  await act(async () => { await vi.advanceTimersByTimeAsync(50000); });
+  expect(polls()).toBe(2);
 });
