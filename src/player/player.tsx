@@ -71,6 +71,7 @@ export function TVPlayer() {
   const lastBeat = useRef(0);
   const [startedAt] = useState(() => Date.now());
   const syncProbe = useRef(startedAt); const beatProbe = useRef(startedAt); const commandProbe = useRef(startedAt);
+  const expiredCheck = useRef({ id: '', at: 0 });
   // Consecutive missing local media: skip each one, stop only when the whole playlist is unavailable offline.
   const missingStreak = useRef(0);
   const playback = useRef<"idle" | "playing" | "paused" | "buffering" | "error">("idle");
@@ -156,7 +157,6 @@ export function TVPlayer() {
   useEffect(() => {
     if (!identity || phase === "revoked") return;
     let cancelled = false;
-    let lastExpiredCheck = 0;
     const tick = async () => {
       if (busy.current || !mayAttempt(syncProbe)) return;
       busy.current = true;
@@ -165,8 +165,10 @@ export function TVPlayer() {
           // An update can interrupt the local confirmation after the server claimed the TV.
           // Expiry prevents new claims, not discovery of an existing server-side pairing.
           if (identity.expires_at <= Date.now()) {
-            if (Date.now() - lastExpiredCheck < 30000) return;
-            lastExpiredCheck = Date.now();
+            // Kept in a ref: network or phase changes restart this effect and must not bypass the 30 s bound.
+            const last = expiredCheck.current;
+            if (last.id === identity.device_id && Date.now() - last.at < 30000) return;
+            expiredCheck.current = { id: identity.device_id, at: Date.now() };
           }
           const status = await deviceApi("status", identity) as { status: string; paired: boolean };
           if (status.paired && !cancelled) { const claimed = { ...identity, paired: true }; await saveCredentials(claimed); setIdentity(claimed); setPhase("playing"); }
